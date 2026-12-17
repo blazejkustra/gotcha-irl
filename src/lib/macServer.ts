@@ -23,6 +23,16 @@ export class MacUnreachableError extends Error {
   }
 }
 
+export const LOCAL_NETWORK_DENIED_MESSAGE =
+  'Gotcha IRL needs Local Network access to find your Mac. Tap Allow if iOS asks, or turn on Local Network for Gotcha IRL in Settings.';
+
+export class LocalNetworkDeniedError extends Error {
+  constructor() {
+    super(LOCAL_NETWORK_DENIED_MESSAGE);
+    this.name = 'LocalNetworkDeniedError';
+  }
+}
+
 export class MacTrainingError extends Error {
   constructor(message: string) {
     super(`Your Mac couldn't build this scan. ${message}`);
@@ -58,11 +68,15 @@ export async function isGotchaServer(url: string): Promise<boolean> {
   }
 }
 
-/** Finds a reconstruction server over Bonjour, falling back to the address saved in Settings. */
+/**
+ * Finds a reconstruction server, trying the address saved in Settings first and then Bonjour.
+ * Throws LocalNetworkDeniedError when iOS blocks the search.
+ */
 export async function findServer(saved: string | null): Promise<string | null> {
   if (saved && (await isGotchaServer(saved))) return saved;
-  const found = await Capture.findServers(DISCOVERY_MS).catch(() => []);
-  for (const server of found) {
+  const search = await Capture.findServers(DISCOVERY_MS).catch(() => ({ servers: [], localNetworkDenied: false }));
+  if (search.localNetworkDenied) throw new LocalNetworkDeniedError();
+  for (const server of search.servers) {
     if (await isGotchaServer(server.url)) return server.url;
   }
   return null;

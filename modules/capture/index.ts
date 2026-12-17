@@ -39,6 +39,11 @@ export interface FoundServer {
   readonly url: string;
 }
 
+export interface ServerSearch {
+  readonly servers: readonly FoundServer[];
+  readonly localNetworkDenied: boolean;
+}
+
 type Events = {
   onCaptureUpdate(event: CaptureUpdate): void;
   onIsolationProgress(event: { fraction: number }): void;
@@ -52,7 +57,7 @@ declare class GotchaCaptureModule extends NativeModule<Events> {
   cancel(): Promise<void>;
   isolate(bundleUri: string): Promise<Orbit>;
   packTrainingImages(bundleUri: string, width: number): Promise<PackedImages>;
-  findServers(timeoutMs: number): Promise<FoundServer[]>;
+  findServers(timeoutMs: number): Promise<ServerSearch>;
 }
 
 export const Capture = requireNativeModule<GotchaCaptureModule>('GotchaCapture');

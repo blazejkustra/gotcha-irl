@@ -55,9 +55,9 @@ public class GotchaCaptureModule: Module {
     AsyncFunction("findServers") { (timeoutMs: Double, promise: Promise) in
       let browser = ServerBrowser()
       browsers.append(browser)
-      browser.find(timeout: timeoutMs / 1000) { [weak self] servers in
+      browser.find(timeout: timeoutMs / 1000) { [weak self] result in
         self?.browsers.removeAll { $0 === browser }
-        promise.resolve(servers)
+        promise.resolve(result)
       }
     }.runOnQueue(.main)
 

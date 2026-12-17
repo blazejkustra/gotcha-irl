@@ -2,7 +2,17 @@ import { rateFrames } from '@/lib/api';
 import { getDb } from '@/lib/db';
 import { listItems } from '@/lib/items';
 import { getJob, insertJob, updateJob, type JobState } from '@/lib/jobs';
-import { downloadResult, MacTrainingError, MacUnreachableError, remoteJob, startTraining, uploadFile, type RemoteJob } from '@/lib/macServer';
+import {
+  downloadResult,
+  findServer,
+  LocalNetworkDeniedError,
+  MacTrainingError,
+  MacUnreachableError,
+  remoteJob,
+  startTraining,
+  uploadFile,
+  type RemoteJob,
+} from '@/lib/macServer';
 import { loadSettings, updateSettings } from '@/lib/settings';
 import { continueWithRating, resumeOpenJobs, retryJob } from '@/pipeline/processor';
 import type { Rating } from '@shared/rating';
@@ -183,6 +193,17 @@ describe('failures', () => {
     await resumeOpenJobs();
     const job = await waitForState('f', 'awaiting_consent');
     expect(job).toMatchObject({ attempts: 0, error: null });
+  });
+
+  it('keeps waiting with the Local Network message when iOS blocks the search', async () => {
+    jest.mocked(findServer).mockRejectedValueOnce(new LocalNetworkDeniedError());
+    await scanAt('n', 'training');
+    await resumeOpenJobs();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const waiting = await getJob('n');
+    expect(waiting).toMatchObject({ state: 'training', attempts: 1, error: new LocalNetworkDeniedError().message });
+    await resumeOpenJobs();
+    await waitForState('n', 'awaiting_consent');
   });
 
   it('fails when training fails and retries from the upload', async () => {

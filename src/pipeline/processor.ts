@@ -11,6 +11,7 @@ import {
   downloadResult,
   findServer,
   forgetRemoteJob,
+  LocalNetworkDeniedError,
   MacTrainingError,
   MacUnreachableError,
   remoteJob,
@@ -221,7 +222,7 @@ const STEPS: Partial<Record<Job['state'], (job: Job) => Promise<void>>> = {
 
 function isRetryable(job: Job, error: unknown): boolean {
   if (error instanceof ApiError) return error.retryable;
-  return error instanceof MacUnreachableError || job.state === 'rating';
+  return error instanceof MacUnreachableError || error instanceof LocalNetworkDeniedError || job.state === 'rating';
 }
 
 async function handleFailure(job: Job, error: unknown) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ConsentSheet } from '@/components/ConsentSheet';
 import { noticeHaptic } from '@/feedback/haptics';
@@ -7,6 +7,7 @@ import { loop, play } from '@/feedback/sfx';
 import { useJob } from '@/hooks/useJob';
 import { useSettings } from '@/hooks/useSettings';
 import { ACTIVE_STATES, type Job } from '@/lib/jobs';
+import { LOCAL_NETWORK_DENIED_MESSAGE } from '@/lib/macServer';
 import { updateSettings } from '@/lib/settings';
 import { overallProgress } from '@/pipeline/jobProgress';
 import { STEP_LABELS, STEP_ORDER, jobHeadline, stageText, stepIndex } from '@/pipeline/jobText';
@@ -175,6 +176,9 @@ function Running({ job, now }: { readonly job: Job; readonly now: number }) {
         <T variant="small" color={palette.amber}>
           {job.error ? `${job.error} ` : ''}Retrying in {formatElapsed(job.nextAttemptAt - now)}.
         </T>
+      ) : null}
+      {job.error === LOCAL_NETWORK_DENIED_MESSAGE ? (
+        <PixelButton label="Open Settings" onPress={() => void Linking.openSettings()} />
       ) : null}
       <T variant="small" color={colors.textMuted}>
         {job.trainer === 'mac'

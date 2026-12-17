@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
-import { findServer, isGotchaServer } from '@/lib/macServer';
+import { Linking, StyleSheet, TextInput, View } from 'react-native';
+import { findServer, isGotchaServer, LOCAL_NETWORK_DENIED_MESSAGE, LocalNetworkDeniedError } from '@/lib/macServer';
 import { updateSettings, type Settings } from '@/lib/settings';
 import { border, colors, fonts, palette, space } from '@/theme/tokens';
 import { PixelButton } from '@/ui/PixelButton';
 import { T } from '@/ui/T';
 
-type Check = 'idle' | 'checking' | 'found' | 'missing';
+type Check = 'idle' | 'checking' | 'found' | 'missing' | 'denied';
 
 function normalizeAddress(text: string): string {
   const trimmed = text.trim().replace(/\/$/, '');
@@ -17,6 +17,7 @@ function normalizeAddress(text: string): string {
 
 function statusText(check: Check, serverUrl: string | null): string {
   if (check === 'checking') return 'Looking for your Mac on this Wi-Fi…';
+  if (check === 'denied') return LOCAL_NETWORK_DENIED_MESSAGE;
   if (check === 'missing') return 'No Mac found. Run "npm run server" on it and keep both on the same Wi-Fi.';
   if (serverUrl) return `Builds run on ${serverUrl}.`;
   return 'Not connected yet. The app looks for your Mac when a scan is ready.';
@@ -36,7 +37,12 @@ export function MacServerSettings({ settings }: { readonly settings: Settings })
 
   const search = async () => {
     setCheck('checking');
-    await remember(await findServer(null));
+    try {
+      await remember(await findServer(null));
+    } catch (error) {
+      if (!(error instanceof LocalNetworkDeniedError)) throw error;
+      setCheck('denied');
+    }
   };
 
   const applyTypedAddress = async () => {
@@ -48,7 +54,7 @@ export function MacServerSettings({ settings }: { readonly settings: Settings })
 
   return (
     <View style={styles.wrap}>
-      <T variant="small" color={check === 'missing' ? palette.amber : colors.textMuted} accessibilityLiveRegion="polite">
+      <T variant="small" color={check === 'missing' || check === 'denied' ? palette.amber : colors.textMuted} accessibilityLiveRegion="polite">
         {statusText(check, settings.serverUrl)}
       </T>
       <PixelButton
@@ -58,6 +64,9 @@ export function MacServerSettings({ settings }: { readonly settings: Settings })
         onPress={() => void search()}
         testID="settings-find-mac"
       />
+      {check === 'denied' ? (
+        <PixelButton label="Open Settings" kind="secondary" onPress={() => void Linking.openSettings()} />
+      ) : null}
       <T variant="label" color={colors.textMuted}>
         Or type its address
       </T>

@@ -119,10 +119,18 @@ describe('settings', () => {
 
 describe('jobs', () => {
   it('persists job progress for resume', async () => {
-    await insertJob({ id: 'job', provider: 'mock', source: 'import', videoPath: 'videos/job.mp4' });
-    await updateJob('job', { state: 'processing', remoteId: 'remote', framePaths: ['f0', 'f1', 'f2'] });
+    await insertJob({ id: 'job', source: 'capture', scanDir: 'scans/job', imageCount: 90, trainer: 'mac' });
+    await updateJob('job', { state: 'training', isolated: true, serverUrl: 'http://mac.local:8790', framePaths: ['f0', 'f1', 'f2'] });
     const [open] = await listOpenJobs();
-    expect(open).toMatchObject({ id: 'job', state: 'processing', remoteId: 'remote', framePaths: ['f0', 'f1', 'f2'] });
+    expect(open).toMatchObject({
+      id: 'job',
+      state: 'training',
+      isolated: true,
+      imageCount: 90,
+      trainer: 'mac',
+      serverUrl: 'http://mac.local:8790',
+      framePaths: ['f0', 'f1', 'f2'],
+    });
     await updateJob('job', { state: 'done' });
     expect(await listOpenJobs()).toEqual([]);
   });

@@ -1,7 +1,8 @@
 import { backoffDelay } from '@/pipeline/backoff';
 import { overallProgress } from '@/pipeline/jobProgress';
 import { stateToResume } from '@/pipeline/resumeState';
-import { advanceCoverage, coveredFraction, emptyCoverage, segmentFor, tipFor, yawRateAroundGravity } from '@/scan/coverage';
+import { bundleUploads } from '@/pipeline/uploads';
+import { advanceCoverage, coveredFraction, emptyCoverage, segmentFor, tipFor } from '@/scan/coverage';
 import { parseInline, parseMarkdown } from '@/legal/markdown';
 
 describe('backoff', () => {
@@ -18,54 +19,77 @@ describe('backoff', () => {
 
 describe('stateToResume', () => {
   const frames = ['a', 'b', 'c'];
+  const fresh = { isolated: false, framePaths: [], trainer: 'mac' as const, splatPath: null };
+
   it('picks the first unfinished step', () => {
-    expect(stateToResume({ framePaths: [], remoteId: null, splatPath: null }, true)).toBe('framing');
-    expect(stateToResume({ framePaths: frames, remoteId: null, splatPath: null }, true)).toBe('uploading');
-    expect(stateToResume({ framePaths: frames, remoteId: 'r', splatPath: null }, true)).toBe('processing');
-    expect(stateToResume({ framePaths: frames, remoteId: 'r', splatPath: 's' }, true)).toBe('rating');
-    expect(stateToResume({ framePaths: frames, remoteId: 'r', splatPath: 's' }, false)).toBe('awaiting_consent');
+    expect(stateToResume(fresh, true)).toBe('isolating');
+    expect(stateToResume({ ...fresh, isolated: true }, true)).toBe('framing');
+    expect(stateToResume({ ...fresh, isolated: true, framePaths: frames }, true)).toBe('uploading');
+    expect(stateToResume({ ...fresh, isolated: true, framePaths: frames, splatPath: 's' }, true)).toBe('rating');
+    expect(stateToResume({ ...fresh, isolated: true, framePaths: frames, splatPath: 's' }, false)).toBe('awaiting_consent');
+  });
+
+  it('skips the upload when this iPhone trains', () => {
+    expect(stateToResume({ ...fresh, isolated: true, framePaths: frames, trainer: 'phone' }, true)).toBe('training');
   });
 });
 
 describe('overallProgress', () => {
   it('grows through the steps and never reaches 100% before done', () => {
-    const now = Date.now();
-    const framing = overallProgress({ state: 'framing', progress: 0, updatedAt: now }, now);
-    const uploading = overallProgress({ state: 'uploading', progress: 0.5, updatedAt: now }, now);
-    const building = overallProgress({ state: 'processing', progress: 1, updatedAt: now - 10 * 60_000 }, now);
-    expect(framing).toBeLessThan(uploading);
-    expect(uploading).toBeLessThan(building);
-    expect(building).toBeLessThan(1);
-    expect(overallProgress({ state: 'done', progress: 1, updatedAt: now }, now)).toBe(1);
+    const isolating = overallProgress({ state: 'isolating', progress: 0.5 });
+    const uploading = overallProgress({ state: 'uploading', progress: 0.5 });
+    const training = overallProgress({ state: 'training', progress: 1 });
+    expect(isolating).toBeLessThan(uploading);
+    expect(uploading).toBeLessThan(training);
+    expect(training).toBeLessThan(1);
+    expect(overallProgress({ state: 'done', progress: 1 })).toBe(1);
+  });
+});
+
+describe('bundleUploads', () => {
+  const transforms = JSON.stringify({ frames: [{ file_path: 'images/frame-001.jpg' }, { file_path: 'images/frame-002.jpg' }] });
+
+  it('sends photos, existing masks and points, with transforms.json last', () => {
+    const present = new Set(['masks/frame-001.png', 'points.ply']);
+    expect(bundleUploads(transforms, (path) => present.has(path))).toEqual([
+      'images/frame-001.jpg',
+      'images/frame-002.jpg',
+      'masks/frame-001.png',
+      'points.ply',
+      'transforms.json',
+    ]);
   });
 });
 
 describe('scan coverage', () => {
-  const upright = { x: 0, y: -9.81, z: 0 };
+  const steady = { tracking: 'normal' as const, turnSpeed: 10, moveSpeed: 0.1, dark: false };
 
-  it('measures yaw around gravity for an upright phone', () => {
-    expect(yawRateAroundGravity({ alpha: 0, beta: 20, gamma: 0 }, upright)).toBeCloseTo(-20);
-    expect(yawRateAroundGravity({ alpha: 30, beta: 0, gamma: 0 }, upright)).toBeCloseTo(0);
-  });
-
-  it('fills the ring over a full slow circle', () => {
+  it('fills the ring as the camera walks around the object', () => {
     let coverage = emptyCoverage();
-    for (let step = 0; step < 400; step++) {
-      coverage = advanceCoverage(coverage, { alpha: 0, beta: 15, gamma: 0 }, upright, 0.1);
+    for (let azimuth = 0; azimuth < 360; azimuth += 5) {
+      coverage = advanceCoverage(coverage, { ...steady, azimuth });
     }
     expect(coveredFraction(coverage)).toBe(1);
-    expect(tipFor(coverage, false)).toBe('complete');
+    expect(tipFor(coverage, steady)).toBe('complete');
   });
 
-  it('warns when turning too fast or in the dark', () => {
-    const fast = advanceCoverage(emptyCoverage(), { alpha: 0, beta: 90, gamma: 0 }, upright, 0.1);
-    expect(tipFor(fast, false)).toBe('too_fast');
-    const slow = advanceCoverage(emptyCoverage(), { alpha: 0, beta: 10, gamma: 0 }, upright, 0.1);
-    expect(tipFor(slow, true)).toBe('too_dark');
-    expect(tipFor(slow, false)).toBe('keep_going');
+  it('ignores poses while tracking is limited', () => {
+    const coverage = advanceCoverage(emptyCoverage(), { ...steady, tracking: 'limited', trackingReason: 'excessiveMotion', azimuth: 90 });
+    expect(coveredFraction(coverage)).toBe(0);
+    expect(coverage.segment).toBe(-1);
   });
 
-  it('wraps negative headings', () => {
+  it('gives tips from tracking, speed and light', () => {
+    const coverage = advanceCoverage(emptyCoverage(), { ...steady, azimuth: 10 });
+    expect(tipFor(coverage, null)).toBe('starting');
+    expect(tipFor(coverage, { ...steady, tracking: 'limited', trackingReason: 'excessiveMotion' })).toBe('too_fast');
+    expect(tipFor(coverage, { ...steady, turnSpeed: 80 })).toBe('too_fast');
+    expect(tipFor(coverage, { ...steady, tracking: 'limited', trackingReason: 'insufficientFeatures' })).toBe('low_detail');
+    expect(tipFor(coverage, { ...steady, dark: true })).toBe('too_dark');
+    expect(tipFor(coverage, steady)).toBe('keep_going');
+  });
+
+  it('wraps negative azimuths', () => {
     expect(segmentFor(-5)).toBe(35);
     expect(segmentFor(365)).toBe(0);
   });

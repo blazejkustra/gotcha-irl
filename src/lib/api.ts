@@ -1,5 +1,4 @@
 import Constants from 'expo-constants';
-import { File, UploadType } from 'expo-file-system';
 import { getNetworkStateAsync } from 'expo-network';
 import {
   ErrorResponseSchema,
@@ -7,12 +6,6 @@ import {
   type RateRequest,
   type RateResponse,
 } from '@shared/rating';
-import {
-  CreateJobResponseSchema,
-  JobResultResponseSchema,
-  JobStatusResponseSchema,
-  type SplatJobState,
-} from '@shared/splatJobs';
 import type { z } from 'zod';
 import { getInstallId } from './settings';
 
@@ -20,7 +13,6 @@ export type ApiErrorKind =
   | 'offline'
   | 'timeout'
   | 'rate_limited'
-  | 'unconfigured'
   | 'too_large'
   | 'rejected'
   | 'server'
@@ -37,12 +29,11 @@ export class ApiError extends Error {
   }
 
   get retryable(): boolean {
-    return this.kind !== 'rejected' && this.kind !== 'too_large' && this.kind !== 'unconfigured';
+    return this.kind !== 'rejected' && this.kind !== 'too_large';
   }
 }
 
 const RATE_TIMEOUT_MS = 60_000;
-const STATUS_TIMEOUT_MS = 20_000;
 
 export function apiBaseUrl(): string {
   const configured = Constants.expoConfig?.extra?.ratingApiUrl;
@@ -65,10 +56,8 @@ async function requireOnline() {
 function errorForStatus(status: number, body: unknown, retryAfter: string | null): ApiError {
   const parsed = ErrorResponseSchema.safeParse(body);
   const message = parsed.success ? parsed.data.error.message : `The server answered with status ${status}.`;
-  const code = parsed.success ? parsed.data.error.code : '';
   if (status === 429) return new ApiError('rate_limited', message, Number(retryAfter) || 60);
   if (status === 413) return new ApiError('too_large', message);
-  if (status === 503 && code === 'splat_service_unconfigured') return new ApiError('unconfigured', message);
   if (status >= 400 && status < 500) return new ApiError('rejected', message);
   return new ApiError('server', message);
 }
@@ -115,42 +104,4 @@ export function rateFrames(request: RateRequest): Promise<RateResponse> {
     { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) },
     RATE_TIMEOUT_MS,
   );
-}
-
-export async function createSplatJob(video: File, onProgress: (fraction: number) => void): Promise<string> {
-  await requireOnline();
-  const installId = await getInstallId();
-  let result;
-  try {
-    result = await video.upload(`${apiBaseUrl()}/v1/splats`, {
-      httpMethod: 'POST',
-      uploadType: UploadType.BINARY_CONTENT,
-      headers: { 'Content-Type': 'video/mp4', 'X-Install-Id': installId },
-      onProgress: ({ bytesSent, totalBytes }) => onProgress(totalBytes > 0 ? bytesSent / totalBytes : 0),
-    });
-  } catch (error) {
-    throw new ApiError('offline', error instanceof Error ? error.message : 'The upload could not finish.');
-  }
-  let body: unknown = null;
-  try {
-    body = JSON.parse(result.body);
-  } catch {
-    body = null;
-  }
-  if (result.status < 200 || result.status >= 300) {
-    throw errorForStatus(result.status, body, result.headers['Retry-After'] ?? result.headers['retry-after'] ?? null);
-  }
-  const parsed = CreateJobResponseSchema.safeParse(body);
-  if (!parsed.success) throw new ApiError('invalid_response', 'The server sent an answer the app could not read.');
-  return parsed.data.jobId;
-}
-
-export async function getSplatJobState(jobId: string): Promise<SplatJobState> {
-  const status = await requestJson(`/v1/splats/${jobId}`, JobStatusResponseSchema, { method: 'GET' }, STATUS_TIMEOUT_MS);
-  return status.state;
-}
-
-export async function getSplatResultUrl(jobId: string): Promise<string> {
-  const result = await requestJson(`/v1/splats/${jobId}/result`, JobResultResponseSchema, { method: 'GET' }, STATUS_TIMEOUT_MS);
-  return result.url;
 }

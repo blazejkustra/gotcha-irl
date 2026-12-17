@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { CameraView, useCameraPermissions } from 'expo-camera';
-import { File } from 'expo-file-system';
-import * as ImagePicker from 'expo-image-picker';
+import { Capture, CapturePreview, type CaptureUpdate } from '@modules/capture';
+import { listSampleScans, startSampleScan, type SampleScan } from '@/dev/sampleScans';
 import { noticeHaptic } from '@/feedback/haptics';
 import { play } from '@/feedback/sfx';
+import { deleteFolderQuietly, storedDirectory } from '@/lib/files';
+import { newId } from '@/lib/ids';
 import { startScan } from '@/pipeline/processor';
-import { coveredFraction, isDarkExposure, segmentFor, tipFor, TIP_TEXT } from '@/scan/coverage';
-import { useOrbitCoverage } from '@/scan/useOrbitCoverage';
+import { scanPaths } from '@/pipeline/scanPaths';
+import { advanceCoverage, coveredFraction, emptyCoverage, tipFor, TIP_TEXT, type Coverage } from '@/scan/coverage';
 import { border, colors, palette, space } from '@/theme/tokens';
 import { PixelButton } from '@/ui/PixelButton';
 import { ScanRing } from '@/ui/ScanRing';
@@ -17,227 +18,213 @@ import { StateView } from '@/ui/StateView';
 import { T } from '@/ui/T';
 import { TopBar } from '@/ui/TopBar';
 
-const MAX_SECONDS = 40;
-const MIN_SECONDS = 15;
-const IMPORT_MIN_SECONDS = 8;
-const IMPORT_MAX_SECONDS = 90;
-const LIGHT_CHECK_MS = 3000;
+const MIN_PHOTOS = 40;
 
-type Recorder = 'idle' | 'recording' | 'saving';
+type Phase = 'ready' | 'recording' | 'saving';
+type Access = 'unknown' | 'granted' | 'denied';
 
-function UploadNote() {
+function useCameraAccess(enabled: boolean): Access {
+  const [access, setAccess] = useState<Access>('unknown');
+  useEffect(() => {
+    if (!enabled) return;
+    Capture.requestCameraAccess().then(
+      (granted) => setAccess(granted ? 'granted' : 'denied'),
+      () => setAccess('denied'),
+    );
+  }, [enabled]);
+  return access;
+}
+
+/** Follows ARKit's tracking feed, filling the ring from real camera poses while recording. */
+function useCaptureFeed(phase: Phase) {
+  const [coverage, setCoverage] = useState<Coverage>(emptyCoverage);
+  const [sample, setSample] = useState<CaptureUpdate | null>(null);
+  useEffect(() => {
+    const subscription = Capture.addListener('onCaptureUpdate', (update) => {
+      setSample(update);
+      if (phase === 'recording') setCoverage((previous) => advanceCoverage(previous, update));
+    });
+    return () => subscription.remove();
+  }, [phase]);
+  return { coverage, sample, resetCoverage: () => setCoverage(emptyCoverage()) };
+}
+
+function PrivacyNote() {
   return (
     <T variant="small" color={colors.textMuted}>
-      To build the 3D model, the video is uploaded through our server to KIRI Engine. People are never rated or kept.
+      Your photos and the 3D model stay on this iPhone and your own Mac. Only four still frames go to the AI rater, and
+      only if you say yes.
     </T>
   );
 }
 
-function useCameraAvailable() {
-  const [available, setAvailable] = useState<boolean | null>(null);
-  useEffect(() => {
-    CameraView.isAvailableAsync().then(setAvailable, () => setAvailable(false));
-  }, []);
-  return available;
-}
-
-function useLightCheck(camera: React.RefObject<CameraView | null>, enabled: boolean) {
-  const [dark, setDark] = useState(false);
-  useEffect(() => {
-    if (!enabled) return;
-    let supported = true;
-    const check = async () => {
-      if (!supported || !camera.current) return;
-      try {
-        const picture = await camera.current.takePictureAsync({ quality: 0.05, exif: true, shutterSound: false, skipProcessing: true });
-        const exif = picture.exif as { BrightnessValue?: number } | undefined;
-        setDark(isDarkExposure(exif?.BrightnessValue));
-        new File(picture.uri).delete();
-      } catch {
-        supported = false;
-      }
-    };
-    const timer = setInterval(() => void check(), LIGHT_CHECK_MS);
-    return () => clearInterval(timer);
-  }, [camera, enabled]);
-  return dark;
-}
-
-async function pickOrbitVideo(): Promise<string | 'too_short' | 'too_long' | null> {
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['videos'],
-    allowsEditing: false,
-    quality: 1,
-    videoExportPreset: ImagePicker.VideoExportPreset.H264_1920x1080,
-  });
-  const asset = result.canceled ? undefined : result.assets[0];
-  if (!asset) return null;
-  const seconds = (asset.duration ?? 0) / 1000;
-  if (seconds > 0 && seconds < IMPORT_MIN_SECONDS) return 'too_short';
-  if (seconds > IMPORT_MAX_SECONDS) return 'too_long';
-  return asset.uri;
-}
-
-function ImportButton({ onError }: { readonly onError: (message: string) => void }) {
-  const [busy, setBusy] = useState(false);
-  const importVideo = async () => {
-    setBusy(true);
+function SampleScans({ onError }: { readonly onError: (message: string) => void }) {
+  const [samples] = useState<SampleScan[]>(() => (__DEV__ ? listSampleScans() : []));
+  if (!__DEV__ || samples.length === 0) return null;
+  const open = async (name: string) => {
     try {
-      const picked = await pickOrbitVideo();
-      if (picked === 'too_short') onError(`That video is under ${IMPORT_MIN_SECONDS} seconds. Pick a slow 20 to 40 second orbit.`);
-      else if (picked === 'too_long') onError(`That video is over ${IMPORT_MAX_SECONDS} seconds. Trim it to one slow circle.`);
-      else if (picked) {
-        const jobId = await startScan(picked, 'import');
-        router.replace({ pathname: '/processing/[id]', params: { id: jobId } });
-      }
+      const id = await startSampleScan(name);
+      router.replace({ pathname: '/processing/[id]', params: { id } });
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'The video could not be imported.');
-    } finally {
-      setBusy(false);
+      onError(error instanceof Error ? error.message : 'The sample scan could not be loaded.');
     }
   };
   return (
-    <PixelButton
-      label={busy ? 'Importing…' : 'Import an orbit video'}
-      kind="secondary"
-      disabled={busy}
-      onPress={() => void importVideo()}
-      accessibilityHint="Pick a video of a slow circle around an object from your photo library"
-      testID="scan-import"
-    />
+    <View style={styles.samples}>
+      <T variant="label" color={colors.textMuted}>
+        Development: recorded scans
+      </T>
+      {samples.map((sample) => (
+        <PixelButton
+          key={sample.name}
+          label={`${sample.name} (${sample.frames} photos)`}
+          kind="secondary"
+          onPress={() => void open(sample.name)}
+          testID={`scan-sample-${sample.name}`}
+        />
+      ))}
+    </View>
   );
 }
 
-function PermissionGate({ canAskAgain, onAllow, onError }: { readonly canAskAgain: boolean; readonly onAllow: () => void; readonly onError: (message: string) => void }) {
+function NoTracking({ onError }: { readonly onError: (message: string) => void }) {
+  return (
+    <View style={styles.gate}>
+      <T variant="title">Needs an iPhone camera</T>
+      <T variant="body">
+        Scanning tracks the phone in 3D while you walk around an object. This device can’t do that, so try it on an
+        iPhone.
+      </T>
+      <SampleScans onError={onError} />
+    </View>
+  );
+}
+
+function CameraDenied() {
   return (
     <View style={styles.gate}>
       <T variant="title">Camera time</T>
       <T variant="body">
-        Gotcha IRL films a short video while you walk a slow circle around an object. That video becomes your 3D
-        collectible. Sound is never recorded.
+        Gotcha IRL takes photos while you walk one slow circle around an object, then turns them into a 3D collectible.
       </T>
-      <UploadNote />
-      {canAskAgain ? (
-        <PixelButton label="Allow camera" onPress={onAllow} testID="scan-allow-camera" />
-      ) : (
-        <>
-          <T variant="small" color={palette.amber}>
-            Camera access is off for Gotcha IRL. Turn it on in the Settings app to film scans.
-          </T>
-          <PixelButton label="Open Settings" onPress={() => void Linking.openSettings()} />
-        </>
-      )}
-      <ImportButton onError={onError} />
+      <PrivacyNote />
+      <T variant="small" color={palette.amber}>
+        Camera access is off for Gotcha IRL. Turn it on in the Settings app to scan.
+      </T>
+      <PixelButton label="Open Settings" onPress={() => void Linking.openSettings()} />
     </View>
   );
 }
 
-function NoCamera({ onError }: { readonly onError: (message: string) => void }) {
-  return (
-    <View style={styles.gate}>
-      <T variant="title">No camera here</T>
-      <T variant="body">
-        This device has no camera to film with. You can still import an orbit video: a 20 to 40 second clip of one slow
-        circle around an object.
-      </T>
-      <UploadNote />
-      <ImportButton onError={onError} />
-    </View>
-  );
+function recordingLabel(phase: Phase, photos: number) {
+  if (phase === 'saving') return 'Saving…';
+  if (photos < MIN_PHOTOS) return `Keep going (${photos}/${MIN_PHOTOS} photos)`;
+  return `Done (${photos} photos)`;
 }
 
-function formatSeconds(seconds: number) {
-  return `0:${String(Math.floor(seconds)).padStart(2, '0')}`;
+function useTipFeedback(phase: Phase, tip: ReturnType<typeof tipFor>) {
+  const lastTip = useRef(tip);
+  useEffect(() => {
+    if (phase !== 'recording' || tip === lastTip.current) return;
+    lastTip.current = tip;
+    if (tip === 'too_fast') void noticeHaptic('warning');
+    if (tip === 'complete') void play('scanComplete');
+  }, [tip, phase]);
 }
 
 function CameraScan({ onError }: { readonly onError: (message: string) => void }) {
-  const camera = useRef<CameraView>(null);
-  const [ready, setReady] = useState(false);
-  const [recorder, setRecorder] = useState<Recorder>('idle');
-  const [seconds, setSeconds] = useState(0);
-  const coverage = useOrbitCoverage(recorder === 'recording');
-  const dark = useLightCheck(camera, ready && recorder === 'idle');
-  const tip = tipFor(coverage, dark);
-  const fraction = coveredFraction(coverage);
-  const lastTip = useRef(tip);
+  const [phase, setPhase] = useState<Phase>('ready');
+  const { coverage, sample, resetCoverage } = useCaptureFeed(phase);
+  const scanId = useRef<string | null>(null);
+  const tip = tipFor(coverage, sample);
+  const photos = sample?.keyframes ?? 0;
+  useTipFeedback(phase, tip);
 
-  useEffect(() => {
-    if (recorder !== 'recording' || tip === lastTip.current) return;
-    lastTip.current = tip;
-    if (tip === 'too_fast' || tip === 'shaky') void noticeHaptic('warning');
-    if (tip === 'complete') void play('scanComplete');
-  }, [tip, recorder]);
+  useEffect(
+    () => () => {
+      if (!scanId.current) return;
+      void Capture.cancel();
+      deleteFolderQuietly(scanPaths(scanId.current).dir);
+    },
+    [],
+  );
 
   const record = async () => {
-    if (!camera.current) return;
-    setRecorder('recording');
-    setSeconds(0);
+    const id = newId();
+    scanId.current = id;
+    resetCoverage();
     void play('shutter');
     try {
-      const video = await camera.current.recordAsync({ maxDuration: MAX_SECONDS });
-      setRecorder('saving');
-      if (!video?.uri) throw new Error('The camera did not save a video.');
-      const jobId = await startScan(video.uri, 'camera');
-      router.replace({ pathname: '/processing/[id]', params: { id: jobId } });
+      await Capture.start(storedDirectory(scanPaths(id).dir).uri);
+      setPhase('recording');
     } catch (error) {
-      setRecorder('idle');
-      onError(error instanceof Error ? error.message : 'Recording failed.');
+      scanId.current = null;
+      onError(error instanceof Error ? error.message : 'The scan could not start.');
     }
   };
 
-  const stop = () => {
+  const finish = async () => {
+    const id = scanId.current;
+    if (!id) return;
+    setPhase('saving');
     void play('scanComplete');
-    camera.current?.stopRecording();
+    try {
+      const result = await Capture.finish();
+      scanId.current = null;
+      await startScan(id, result.keyframes, 'capture');
+      router.replace({ pathname: '/processing/[id]', params: { id } });
+    } catch (error) {
+      scanId.current = null;
+      deleteFolderQuietly(scanPaths(id).dir);
+      setPhase('ready');
+      onError(error instanceof Error ? error.message : 'The scan could not be saved.');
+    }
   };
 
   return (
     <View style={styles.cameraWrap}>
-      <CameraView
-        ref={camera}
-        style={StyleSheet.absoluteFill}
-        mode="video"
-        mute
-        videoQuality="1080p"
-        facing="back"
-        onCameraReady={() => setReady(true)}
-        onRecordingProgress={(event) => setSeconds(event.duration)}
-        accessibilityLabel="Camera preview"
-      />
+      <CapturePreview style={StyleSheet.absoluteFill} accessibilityLabel="Camera preview" />
       <View style={styles.overlay} pointerEvents="none">
-        <ScanRing size={260} covered={coverage.covered} activeIndex={recorder === 'recording' ? segmentFor(coverage.heading) : -1} />
+        <ScanRing size={260} covered={coverage.covered} activeIndex={phase === 'recording' ? coverage.segment : -1} />
         <View style={styles.ringCenter}>
           <T variant="title" color={palette.mint}>
-            {Math.round(fraction * 100)}%
+            {Math.round(coveredFraction(coverage) * 100)}%
           </T>
-          <T variant="small">{recorder === 'recording' ? formatSeconds(seconds) : 'ready'}</T>
+          <T variant="small">{phase === 'ready' ? 'ready' : `${photos} photos`}</T>
         </View>
       </View>
       <View style={styles.tipBox} accessibilityLiveRegion="polite">
         <T variant="bodyStrong" color={tip === 'keep_going' || tip === 'complete' ? palette.bone : palette.amber} align="center">
-          {recorder === 'idle' ? (dark ? TIP_TEXT.too_dark : 'Frame the object, then walk one slow circle') : TIP_TEXT[tip]}
+          {phase === 'ready' && tip !== 'starting' ? 'Center the object, tap Start, then walk one slow circle' : TIP_TEXT[tip]}
         </T>
       </View>
       <View style={styles.controls}>
-        {recorder === 'idle' ? (
-          <PixelButton label="Start recording" disabled={!ready} onPress={() => void record()} sound={null} testID="scan-record" />
+        {phase === 'ready' ? (
+          <PixelButton label="Start scan" onPress={() => void record()} sound={null} testID="scan-record" />
         ) : (
           <PixelButton
-            label={recorder === 'saving' ? 'Saving…' : seconds < MIN_SECONDS ? `Keep going (${MIN_SECONDS - Math.floor(seconds)} s)` : 'Done'}
-            disabled={recorder === 'saving' || seconds < MIN_SECONDS}
-            onPress={stop}
+            label={recordingLabel(phase, photos)}
+            disabled={phase === 'saving' || photos < MIN_PHOTOS}
+            onPress={() => void finish()}
             sound={null}
             testID="scan-stop"
           />
         )}
-        {recorder === 'idle' ? <ImportButton onError={onError} /> : null}
       </View>
     </View>
   );
 }
 
+function ScanBody({ onError }: { readonly onError: (message: string) => void }) {
+  const supported = Capture.isSupported();
+  const access = useCameraAccess(supported);
+  if (!supported) return <NoTracking onError={onError} />;
+  if (access === 'unknown') return <StateView kind="loading" title="Starting camera" />;
+  if (access === 'denied') return <CameraDenied />;
+  return <CameraScan onError={onError} />;
+}
+
 export default function Scan() {
-  const [permission, requestPermission] = useCameraPermissions();
-  const available = useCameraAvailable();
   const [error, setError] = useState<string | null>(null);
 
   const showError = (message: string) => {
@@ -245,19 +232,12 @@ export default function Scan() {
     setError(message);
   };
 
-  const renderBody = () => {
-    if (available === null || !permission) return <StateView kind="loading" title="Starting camera" />;
-    if (!permission.granted) {
-      return <PermissionGate canAskAgain={permission.canAskAgain} onAllow={() => void requestPermission()} onError={showError} />;
-    }
-    if (!available) return <NoCamera onError={showError} />;
-    return <CameraScan onError={showError} />;
-  };
-
   return (
     <Screen edges={['top', 'bottom']}>
       <TopBar title="Scan" />
-      <View style={styles.body}>{renderBody()}</View>
+      <View style={styles.body}>
+        <ScanBody onError={showError} />
+      </View>
       {error ? (
         <View style={styles.error} accessibilityLiveRegion="assertive">
           <T variant="small" color={palette.amber}>
@@ -272,6 +252,7 @@ export default function Scan() {
 const styles = StyleSheet.create({
   body: { flex: 1 },
   gate: { padding: space.lg, gap: space.lg },
+  samples: { gap: space.md },
   cameraWrap: { flex: 1, backgroundColor: palette.ink },
   overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   ringCenter: { position: 'absolute', alignItems: 'center' },

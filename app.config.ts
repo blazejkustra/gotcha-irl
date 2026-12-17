@@ -58,6 +58,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     infoPlist: {
       CFBundleDisplayName: 'Gotcha IRL',
       ITSAppUsesNonExemptEncryption: false,
+      NSCameraUsageDescription:
+        'Gotcha IRL uses the camera while you walk around an object, so the phone can build a 3D collectible of it.',
+      NSLocalNetworkUsageDescription:
+        'Gotcha IRL looks for your Mac on this Wi-Fi so it can build your 3D collectibles there instead of in the cloud.',
+      NSBonjourServices: ['_gotchairl._tcp'],
+      NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
+      UIRequiredDeviceCapabilities: ['arkit'],
     },
     privacyManifests,
   },
@@ -66,7 +73,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-sqlite',
     ['expo-audio', { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false }],
     'expo-sharing',
-    'expo-video',
     [
       'expo-font',
       {
@@ -88,31 +94,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         backgroundColor: INK,
       },
     ],
-    [
-      'expo-camera',
-      {
-        cameraPermission:
-          'Gotcha IRL uses the camera to film a short video while you walk around an object, so it can be turned into a 3D collectible.',
-        microphonePermission: false,
-        recordAudioAndroid: false,
-      },
-    ],
-    [
-      'expo-image-picker',
-      {
-        photosPermission:
-          'Gotcha IRL opens your photo library only when you choose an orbit video to import as a new collectible.',
-        cameraPermission: false,
-        microphonePermission: false,
-      },
-    ],
-    [
-      'expo-sensors',
-      {
-        motionPermission:
-          'Gotcha IRL reads your phone’s motion while scanning to show how far around the object you have walked.',
-      },
-    ],
+    ['expo-build-properties', { ios: { deploymentTarget: '17.0' } }],
     './plugins/withMetalValidationDisabled',
   ],
   experiments: {

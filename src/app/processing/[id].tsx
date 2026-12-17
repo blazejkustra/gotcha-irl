@@ -9,7 +9,7 @@ import { useSettings } from '@/hooks/useSettings';
 import { ACTIVE_STATES, type Job } from '@/lib/jobs';
 import { updateSettings } from '@/lib/settings';
 import { overallProgress } from '@/pipeline/jobProgress';
-import { STEP_LABELS, STEP_ORDER, jobHeadline, stepIndex } from '@/pipeline/jobText';
+import { STEP_LABELS, STEP_ORDER, jobHeadline, stageText, stepIndex } from '@/pipeline/jobText';
 import { continueWithRating, discardJob, retryJob, saveWithoutRating } from '@/pipeline/processor';
 import { border, colors, palette, space } from '@/theme/tokens';
 import { BlockProgress } from '@/ui/BlockProgress';
@@ -165,15 +165,21 @@ function Running({ job, now }: { readonly job: Job; readonly now: number }) {
           </T>
         </View>
       </View>
-      <BlockProgress value={overallProgress(job, now)} label="Overall progress" />
+      <BlockProgress value={overallProgress(job)} label="Overall progress" />
+      {stageText(job.stage) ? (
+        <T variant="small" color={colors.textMuted}>
+          {stageText(job.stage)}
+        </T>
+      ) : null}
       {waiting ? (
         <T variant="small" color={palette.amber}>
           {job.error ? `${job.error} ` : ''}Retrying in {formatElapsed(job.nextAttemptAt - now)}.
         </T>
       ) : null}
       <T variant="small" color={colors.textMuted}>
-        Building a 3D model takes a few minutes. You can leave this screen or close the app: it picks up where it left
-        off.
+        {job.trainer === 'mac'
+          ? 'Your Mac builds the 3D model in about two minutes. Keep it on the same Wi-Fi. You can leave this screen or close the app: it picks up where it left off.'
+          : 'This iPhone builds the 3D model. You can leave this screen or close the app: it picks up where it left off.'}
       </T>
       <PixelButton label="Keep browsing" kind="secondary" onPress={goToCollection} />
     </View>

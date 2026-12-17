@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import Constants from 'expo-constants';
 import { ConsentSheet } from '@/components/ConsentSheet';
+import { MacServerSettings } from '@/components/MacServerSettings';
 import { tapHaptic } from '@/feedback/haptics';
 import { play } from '@/feedback/sfx';
 import { useSettings } from '@/hooks/useSettings';
@@ -91,19 +92,6 @@ function DemoControls({ seeded }: { readonly seeded: boolean }) {
   );
 }
 
-function DeveloperSection({ settings }: { readonly settings: Settings }) {
-  return (
-    <Section title="Developer">
-      <Toggle
-        label="Fast mock processing"
-        description="Debug builds only: the mock 3D service finishes in about 25 seconds instead of 3 minutes."
-        value={settings.mockFast}
-        onChange={(mockFast) => void updateSettings({ mockFast })}
-      />
-    </Section>
-  );
-}
-
 export default function SettingsScreen() {
   const settings = useSettings();
   const [consentOpen, setConsentOpen] = useState(false);
@@ -134,6 +122,9 @@ export default function SettingsScreen() {
             }}
           />
         </Section>
+        <Section title="3D builds">
+          <MacServerSettings settings={settings} />
+        </Section>
         <Section title="Feel">
           <Toggle label="Sound effects" value={settings.sound} onChange={(sound) => void updateSettings({ sound })} />
           <Toggle label="Haptics" value={settings.haptics} onChange={(haptics) => void updateSettings({ haptics })} />
@@ -152,7 +143,6 @@ export default function SettingsScreen() {
           <LinkRow label="Terms of use" href="/legal/terms" />
           <LinkRow label="Credits and licenses" href="/legal/credits" />
         </Section>
-        {__DEV__ ? <DeveloperSection settings={settings} /> : null}
         <T variant="small" color={colors.textMuted} align="center">
           Gotcha IRL {version}
         </T>

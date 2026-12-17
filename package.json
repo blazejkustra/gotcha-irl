@@ -9,24 +9,21 @@
     "expo": "~59.0.0",
     "expo-asset": "~59.0.1",
     "expo-audio": "~59.0.2",
-    "expo-camera": "~59.0.1",
+    "expo-build-properties": "~59.0.2",
     "expo-constants": "~59.0.0",
     "expo-crypto": "~59.0.0",
     "expo-file-system": "~59.0.2",
     "expo-font": "~59.0.1",
     "expo-haptics": "~59.0.0",
     "expo-image-manipulator": "~59.0.0",
-    "expo-image-picker": "~59.0.1",
     "expo-linking": "~59.0.0",
     "expo-network": "~59.0.0",
     "expo-router": "~59.0.3",
-    "expo-sensors": "~59.0.0",
     "expo-sharing": "~59.0.2",
     "expo-splash-screen": "~59.0.2",
     "expo-sqlite": "~59.0.3",
     "expo-status-bar": "~59.0.0",
     "expo-system-ui": "~59.0.0",
-    "expo-video": "~59.0.1",
     "fflate": "^0.8.4",
     "react": "19.3.0",
     "react-native": "0.89.1",
@@ -64,7 +61,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "test": "jest",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package",
+    "server": "node server/index.mjs"
   },
   "private": true,
   "jest": {
@@ -75,6 +73,7 @@
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1",
       "^@shared/(.*)$": "<rootDir>/shared/$1",
+      "^@modules/(.*)$": "<rootDir>/modules/$1",
       "\\.(spz|ply|wav|md)$": "<rootDir>/jest/assetStub.js"
     },
     "testPathIgnorePatterns": [

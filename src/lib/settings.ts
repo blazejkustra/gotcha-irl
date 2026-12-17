@@ -1,5 +1,6 @@
 import { getDb } from './db';
 import { newId } from './ids';
+import type { Trainer } from './jobs';
 
 export type AiConsent = 'granted' | 'declined' | 'unset';
 
@@ -10,7 +11,8 @@ export interface Settings {
   readonly haptics: boolean;
   readonly crt: boolean;
   readonly demoSeeded: boolean;
-  readonly mockFast: boolean;
+  readonly trainer: Trainer;
+  readonly serverUrl: string | null;
 }
 
 const DEFAULTS: Settings = {
@@ -20,7 +22,8 @@ const DEFAULTS: Settings = {
   haptics: true,
   crt: true,
   demoSeeded: false,
-  mockFast: false,
+  trainer: 'mac',
+  serverUrl: null,
 };
 
 type Listener = (settings: Settings) => void;
@@ -38,13 +41,14 @@ function decode(raw: Record<string, string>): Settings {
     haptics: flag('haptics'),
     crt: flag('crt'),
     demoSeeded: flag('demoSeeded'),
-    mockFast: flag('mockFast'),
+    trainer: raw.trainer === 'phone' ? 'phone' : 'mac',
+    serverUrl: raw.serverUrl || null,
   };
 }
 
 function encode(value: Settings[keyof Settings]): string {
   if (typeof value === 'boolean') return value ? '1' : '0';
-  return value;
+  return value ?? '';
 }
 
 export async function loadSettings(): Promise<Settings> {

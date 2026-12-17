@@ -47,6 +47,29 @@ const MIGRATIONS: readonly string[] = [
      duration_ms INTEGER NOT NULL,
      sample TEXT NOT NULL
    );`,
+  `DROP TABLE IF EXISTS mock_jobs;
+   DROP TABLE IF EXISTS jobs;
+   CREATE TABLE jobs (
+     id TEXT PRIMARY KEY NOT NULL,
+     state TEXT NOT NULL,
+     source TEXT NOT NULL,
+     scan_dir TEXT NOT NULL,
+     image_count INTEGER NOT NULL DEFAULT 0,
+     isolated INTEGER NOT NULL DEFAULT 0,
+     frames_json TEXT,
+     trainer TEXT NOT NULL,
+     server_url TEXT,
+     splat_uri TEXT,
+     item_id TEXT,
+     error TEXT,
+     attempts INTEGER NOT NULL DEFAULT 0,
+     next_attempt_at INTEGER NOT NULL DEFAULT 0,
+     progress REAL NOT NULL DEFAULT 0,
+     stage TEXT,
+     restarts INTEGER NOT NULL DEFAULT 0,
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL
+   );`,
 ];
 
 let opening: Promise<SQLiteDatabase> | null = null;

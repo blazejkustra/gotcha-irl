@@ -1,20 +1,33 @@
 import { AppState } from 'react-native';
-import { File } from 'expo-file-system';
+import { Capture } from '@modules/capture';
 import { RateResponseSchema, type Rating } from '@shared/rating';
 import { ApiError, isOnline, rateFrames } from '@/lib/api';
-import { deleteQuietly, folder, relativePathOf, storedFile } from '@/lib/files';
+import { deleteFolderQuietly, deleteQuietly, storedDirectory, storedFile } from '@/lib/files';
 import { newId } from '@/lib/ids';
 import { applyRating, getItem, insertItem } from '@/lib/items';
-import { deleteJob, getJob, insertJob, listOpenJobs, updateJob, type Job } from '@/lib/jobs';
+import { deleteJob, getJob, insertJob, listOpenJobs, updateJob, type Job, type JobSource, type JobState } from '@/lib/jobs';
 import { extractKeyFrames } from '@/lib/keyframes';
-import { loadSettings } from '@/lib/settings';
-import { defaultProviderId, providerFor } from '@/splat';
+import {
+  downloadResult,
+  findServer,
+  forgetRemoteJob,
+  MacTrainingError,
+  MacUnreachableError,
+  remoteJob,
+  startTraining,
+  uploadFile,
+  type RemoteJob,
+} from '@/lib/macServer';
+import { loadSettings, updateSettings } from '@/lib/settings';
+import { trainOnPhone } from '@/train/phoneTrainer';
 import { backoffDelay } from './backoff';
-import { stateToResume } from './resumeState';
+import { shouldReportProgress, stateToResume } from './resumeState';
+import { scanPaths } from './scanPaths';
+import { bundleUploads } from './uploads';
 
 const running = new Set<string>();
 const TICK_MS = 1_000;
-const PROGRESS_STEP = 0.02;
+const POLL_MS = 1_500;
 
 export class PersonDetectedError extends Error {
   constructor() {
@@ -39,11 +52,10 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
-export async function startScan(sourceUri: string, source: Job['source']): Promise<string> {
-  const id = newId();
-  const video = new File(folder('videos'), `${id}.mp4`);
-  new File(sourceUri).copySync(video);
-  await insertJob({ id, provider: defaultProviderId(), source, videoPath: relativePathOf(video) });
+/** Registers a finished capture bundle (`scans/<id>` with photos, poses and feature points) as a job. */
+export async function startScan(id: string, imageCount: number, source: JobSource): Promise<string> {
+  const settings = await loadSettings();
+  await insertJob({ id, source, scanDir: scanPaths(id).dir, imageCount, trainer: settings.trainer });
   kick(id);
   return id;
 }
@@ -62,56 +74,112 @@ export async function requestRating(framePaths: readonly string[]): Promise<{ ra
   return { rating: response.rating, fallback: response.status === 'fallback' };
 }
 
+async function nextState(job: Job): Promise<JobState> {
+  const settings = await loadSettings();
+  return stateToResume(job, settings.aiConsent === 'granted');
+}
+
+function progressReporter(jobId: string, stage: string | null) {
+  let last = { fraction: 0, stage };
+  return (fraction: number) => {
+    const next = { fraction, stage };
+    if (!shouldReportProgress(last, next)) return;
+    last = next;
+    void updateJob(jobId, { progress: fraction, stage });
+  };
+}
+
+async function stepIsolating(job: Job) {
+  await updateJob(job.id, { progress: 0, stage: null });
+  const report = progressReporter(job.id, null);
+  const subscription = Capture.addListener('onIsolationProgress', (event) => report(event.fraction));
+  try {
+    await Capture.isolate(storedDirectory(job.scanDir).uri);
+  } finally {
+    subscription.remove();
+  }
+  await updateJob(job.id, { isolated: true, progress: 0, state: await nextState({ ...job, isolated: true }) });
+}
+
 async function stepFraming(job: Job) {
-  const frames = await extractKeyFrames(storedFile(job.videoPath).uri, job.id);
-  await updateJob(job.id, { framePaths: frames, state: 'uploading', progress: 0 });
+  const framePaths = await extractKeyFrames(scanPaths(job.id).images, job.id);
+  await updateJob(job.id, { framePaths, state: await nextState({ ...job, framePaths }) });
+}
+
+async function connectToMac(job: Job): Promise<string> {
+  await updateJob(job.id, { stage: 'searching' });
+  const settings = await loadSettings();
+  const server = await findServer(job.serverUrl ?? settings.serverUrl);
+  if (!server) throw new MacUnreachableError();
+  if (server !== settings.serverUrl) await updateSettings({ serverUrl: server });
+  if (server !== job.serverUrl) await updateJob(job.id, { serverUrl: server });
+  return server;
 }
 
 async function stepUploading(job: Job) {
-  if (job.remoteId) {
-    await updateJob(job.id, { state: 'processing' });
-    return;
+  const server = await connectToMac(job);
+  const received = new Set((await remoteJob(server, job.id)).files);
+  const uploads = bundleUploads(await storedFile(scanPaths(job.id).transforms).text(), (path) => storedFile(`${job.scanDir}/${path}`).exists);
+  const pending = uploads.filter((path) => !received.has(path));
+  await updateJob(job.id, { stage: null, progress: (uploads.length - pending.length) / uploads.length });
+  const report = progressReporter(job.id, null);
+  for (const [index, path] of pending.entries()) {
+    await uploadFile(server, job.id, path, storedFile(`${job.scanDir}/${path}`));
+    report((uploads.length - pending.length + index + 1) / uploads.length);
   }
-  let reported = 0;
-  const remoteId = await providerFor(job.provider).submit(storedFile(job.videoPath), (fraction) => {
-    if (fraction - reported < PROGRESS_STEP && fraction < 1) return;
-    reported = fraction;
-    void updateJob(job.id, { progress: fraction });
-  });
-  await updateJob(job.id, { remoteId, state: 'processing', progress: 1 });
+  await startTraining(server, job.id);
+  await updateJob(job.id, { state: 'training', progress: 0, stage: 'queued' });
 }
 
-async function stepProcessing(job: Job) {
-  const provider = providerFor(job.provider);
-  const state = await provider.status(job.remoteId!);
-  if (state === 'done') {
-    await updateJob(job.id, { state: 'downloading' });
-    return;
-  }
-  if (state === 'failed' || state === 'expired') {
-    await updateJob(job.id, {
-      state: 'failed',
-      error: state === 'failed' ? 'The splat service could not build a 3D model from this video.' : 'The 3D model expired before it was downloaded.',
-    });
-    return;
-  }
-  await sleep(await provider.pollIntervalMs());
+const remoteProgress = (remote: RemoteJob) => (remote.totalSteps ? remote.step / remote.totalSteps : 0);
+
+function wasForgotten(remote: RemoteJob) {
+  return !remote.files.includes('transforms.json') || remote.state === 'receiving';
 }
 
-async function stepDownloading(job: Job) {
-  const file = await providerFor(job.provider).download(job.remoteId!, job.id);
-  deleteQuietly(job.videoPath);
-  const settings = await loadSettings();
-  await updateJob(job.id, {
-    splatPath: relativePathOf(file),
-    state: settings.aiConsent === 'granted' ? 'rating' : 'awaiting_consent',
-  });
+async function bringHomeModel(job: Job, server: string) {
+  const splatPath = scanPaths(job.id).splat;
+  await updateJob(job.id, { stage: 'downloading', progress: 1 });
+  await downloadResult(server, job.id, storedFile(splatPath));
+  await forgetRemoteJob(server, job.id);
+  await updateJob(job.id, { splatPath, stage: null, state: await nextState({ ...job, splatPath }) });
+  deleteFolderQuietly(job.scanDir);
+}
+
+async function trainOnMac(job: Job) {
+  const server = await connectToMac(job);
+  let remote = await remoteJob(server, job.id);
+  while (remote.state !== 'done') {
+    if (remote.state === 'failed') throw new MacTrainingError(remote.error ?? 'Training failed.');
+    if (wasForgotten(remote)) {
+      await updateJob(job.id, { state: 'uploading', stage: null });
+      return;
+    }
+    await updateJob(job.id, { progress: remoteProgress(remote), stage: remote.state });
+    await sleep(POLL_MS);
+    if (AppState.currentState === 'background') return;
+    remote = await remoteJob(server, job.id);
+  }
+  await bringHomeModel(job, server);
+}
+
+async function trainOnThisPhone(job: Job) {
+  const splatPath = scanPaths(job.id).splat;
+  await trainOnPhone(job, progressReporter(job.id, 'training'));
+  await updateJob(job.id, { splatPath, progress: 1, stage: null, state: await nextState({ ...job, splatPath }) });
+  deleteFolderQuietly(job.scanDir);
+}
+
+async function stepTraining(job: Job) {
+  if (job.trainer === 'phone') await trainOnThisPhone(job);
+  else await trainOnMac(job);
 }
 
 function discardJobFiles(job: Job) {
-  deleteQuietly(job.videoPath);
+  deleteFolderQuietly(job.scanDir);
   deleteQuietly(job.splatPath);
   for (const frame of job.framePaths) deleteQuietly(frame);
+  if (job.serverUrl) void forgetRemoteJob(job.serverUrl, job.id);
 }
 
 async function saveItemFor(job: Job, rating: Rating | null, fallback: boolean) {
@@ -142,16 +210,20 @@ async function stepRating(job: Job) {
 }
 
 const STEPS: Partial<Record<Job['state'], (job: Job) => Promise<void>>> = {
+  isolating: stepIsolating,
   framing: stepFraming,
   uploading: stepUploading,
-  processing: stepProcessing,
-  downloading: stepDownloading,
+  training: stepTraining,
   rating: stepRating,
 };
 
+function isRetryable(job: Job, error: unknown): boolean {
+  if (error instanceof ApiError) return error.retryable;
+  return error instanceof MacUnreachableError || job.state === 'rating';
+}
+
 async function handleFailure(job: Job, error: unknown) {
-  const retryable = error instanceof ApiError ? error.retryable : job.state !== 'framing';
-  if (!retryable) {
+  if (!isRetryable(job, error)) {
     await updateJob(job.id, { state: 'failed', error: errorMessage(error) });
     return;
   }

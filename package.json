@@ -3,20 +3,80 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@typegpu/color": "0.12.2",
+    "@typegpu/kit": "0.2.0",
+    "@typegpu/noise": "0.12.1",
     "expo": "~59.0.0",
+    "expo-asset": "~59.0.1",
+    "expo-audio": "~59.0.2",
+    "expo-camera": "~59.0.1",
+    "expo-constants": "~59.0.0",
+    "expo-crypto": "~59.0.0",
+    "expo-file-system": "~59.0.2",
+    "expo-font": "~59.0.1",
+    "expo-haptics": "~59.0.0",
+    "expo-image-manipulator": "~59.0.0",
+    "expo-image-picker": "~59.0.1",
+    "expo-linking": "~59.0.0",
+    "expo-network": "~59.0.0",
+    "expo-router": "~59.0.3",
+    "expo-sensors": "~59.0.0",
+    "expo-sharing": "~59.0.2",
+    "expo-splash-screen": "~59.0.2",
+    "expo-sqlite": "~59.0.3",
     "expo-status-bar": "~59.0.0",
+    "expo-system-ui": "~59.0.0",
+    "expo-video": "~59.0.1",
+    "fflate": "^0.8.4",
     "react": "19.3.0",
-    "react-native": "0.89.0"
+    "react-native": "0.89.0",
+    "react-native-gesture-handler": "~3.5.1",
+    "react-native-reanimated": "4.8.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-view-shot": "6.4.0",
+    "react-native-webgpu": "0.28.0",
+    "react-native-worklets": "0.14.1",
+    "typegpu": "0.12.12",
+    "wgpu-matrix": "3.4.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
-    "typescript": "~6.0.3"
+    "@webgpu/types": "^0.1.74",
+    "babel-plugin-transform-remove-console": "^6.9.4",
+    "babel-preset-expo": "~59.0.3",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "^59.0.0",
+    "jest": "^30.5.2",
+    "jest-expo": "~59.0.2",
+    "patch-package": "^8.0.1",
+    "typescript": "~6.0.3",
+    "unplugin-typegpu": "^0.12.9"
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web"
+    "ios": "expo run:ios",
+    "prebuild": "expo prebuild --platform ios --clean",
+    "typecheck": "tsc --noEmit",
+    "lint": "expo lint",
+    "test": "jest",
+    "postinstall": "patch-package"
   },
-  "private": true
+  "private": true,
+  "jest": {
+    "preset": "jest-expo",
+    "testMatch": [
+      "**/__tests__/**/*.test.ts"
+    ],
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/src/$1",
+      "^@shared/(.*)$": "<rootDir>/shared/$1"
+    },
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/worker/"
+    ]
+  }
 }

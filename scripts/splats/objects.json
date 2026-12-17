@@ -1,0 +1,37 @@
+[
+  {
+    "slug": "vintage-cash-register",
+    "input": "cash_register.ply",
+    "title": "Vintage Cash Register",
+    "polyhavenId": "CashRegister_01",
+    "modelAuthor": "Joe Seabuhr"
+  },
+  {
+    "slug": "potted-succulent",
+    "input": "potted_plant.ply",
+    "title": "Potted Succulent",
+    "polyhavenId": "potted_plant_04",
+    "modelAuthor": "James Ray Cock"
+  },
+  {
+    "slug": "fire-extinguisher",
+    "input": "fire_extinguisher.ply",
+    "title": "Fire Extinguisher",
+    "polyhavenId": "korean_fire_extinguisher_01",
+    "modelAuthor": "UM JOORIN"
+  },
+  {
+    "slug": "cordless-drill",
+    "input": "drill.ply",
+    "title": "Cordless Drill",
+    "polyhavenId": "Drill_01",
+    "modelAuthor": "Fernando Quinn"
+  },
+  {
+    "slug": "oak-armchair",
+    "input": "modern_arm_chair.ply",
+    "title": "Oak Armchair",
+    "polyhavenId": "modern_arm_chair_01",
+    "modelAuthor": "Vibrant Nordic"
+  }
+]

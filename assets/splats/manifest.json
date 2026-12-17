@@ -1,0 +1,132 @@
+[
+  {
+    "slug": "vintage-cash-register",
+    "file": "vintage-cash-register.spz",
+    "title": "Vintage Cash Register",
+    "sourceUrl": "https://dx.gl/splat/cash_register.ply",
+    "datasetUrl": "https://huggingface.co/datasets/dxgl/multiview-datasets",
+    "originalModelUrl": "https://polyhaven.com/a/CashRegister_01",
+    "author": "DX.GL (Gaussian splat), from the Poly Haven model by Joe Seabuhr",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modified": "removed 19 near-transparent splats, rotated from Z-up to Y-up, centered at the origin, scaled so the largest side is 1, SH reduced from degree 3 to degree 1, converted from PLY to SPZ v2 (gzip)",
+    "splatCount": 47800,
+    "bytes": 749285,
+    "upAxis": "+Y",
+    "suggestedDistance": 2.341,
+    "boundsMin": [
+      -0.4792,
+      -0.4985,
+      -0.5
+    ],
+    "boundsMax": [
+      0.4792,
+      0.4985,
+      0.5
+    ]
+  },
+  {
+    "slug": "potted-succulent",
+    "file": "potted-succulent.spz",
+    "title": "Potted Succulent",
+    "sourceUrl": "https://dx.gl/splat/potted_plant.ply",
+    "datasetUrl": "https://huggingface.co/datasets/dxgl/multiview-datasets",
+    "originalModelUrl": "https://polyhaven.com/a/potted_plant_04",
+    "author": "DX.GL (Gaussian splat), from the Poly Haven model by James Ray Cock",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modified": "removed 1 near-transparent splats, rotated from Z-up to Y-up, centered at the origin, scaled so the largest side is 1, SH reduced from degree 3 to degree 1, converted from PLY to SPZ v2 (gzip)",
+    "splatCount": 51277,
+    "bytes": 797006,
+    "upAxis": "+Y",
+    "suggestedDistance": 1.876,
+    "boundsMin": [
+      -0.3137,
+      -0.5,
+      -0.3452
+    ],
+    "boundsMax": [
+      0.3137,
+      0.5,
+      0.3452
+    ]
+  },
+  {
+    "slug": "fire-extinguisher",
+    "file": "fire-extinguisher.spz",
+    "title": "Fire Extinguisher",
+    "sourceUrl": "https://dx.gl/splat/fire_extinguisher.ply",
+    "datasetUrl": "https://huggingface.co/datasets/dxgl/multiview-datasets",
+    "originalModelUrl": "https://polyhaven.com/a/korean_fire_extinguisher_01",
+    "author": "DX.GL (Gaussian splat), from the Poly Haven model by UM JOORIN",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modified": "removed 8 near-transparent splats, rotated from Z-up to Y-up, centered at the origin, scaled so the largest side is 1, SH reduced from degree 3 to degree 1, converted from PLY to SPZ v2 (gzip)",
+    "splatCount": 33008,
+    "bytes": 557078,
+    "upAxis": "+Y",
+    "suggestedDistance": 1.675,
+    "boundsMin": [
+      -0.2122,
+      -0.5,
+      -0.2783
+    ],
+    "boundsMax": [
+      0.2122,
+      0.5,
+      0.2783
+    ]
+  },
+  {
+    "slug": "cordless-drill",
+    "file": "cordless-drill.spz",
+    "title": "Cordless Drill",
+    "sourceUrl": "https://dx.gl/splat/drill.ply",
+    "datasetUrl": "https://huggingface.co/datasets/dxgl/multiview-datasets",
+    "originalModelUrl": "https://polyhaven.com/a/Drill_01",
+    "author": "DX.GL (Gaussian splat), from the Poly Haven model by Fernando Quinn",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modified": "removed 9 near-transparent splats, rotated from Z-up to Y-up, centered at the origin, scaled so the largest side is 1, SH reduced from degree 3 to degree 1, converted from PLY to SPZ v2 (gzip)",
+    "splatCount": 37938,
+    "bytes": 604994,
+    "upAxis": "+Y",
+    "suggestedDistance": 1.967,
+    "boundsMin": [
+      -0.4939,
+      -0.5,
+      -0.1406
+    ],
+    "boundsMax": [
+      0.4939,
+      0.5,
+      0.1406
+    ]
+  },
+  {
+    "slug": "oak-armchair",
+    "file": "oak-armchair.spz",
+    "title": "Oak Armchair",
+    "sourceUrl": "https://dx.gl/splat/modern_arm_chair.ply",
+    "datasetUrl": "https://huggingface.co/datasets/dxgl/multiview-datasets",
+    "originalModelUrl": "https://polyhaven.com/a/modern_arm_chair_01",
+    "author": "DX.GL (Gaussian splat), from the Poly Haven model by Vibrant Nordic",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "modified": "removed 10 near-transparent splats, rotated from Z-up to Y-up, centered at the origin, scaled so the largest side is 1, SH reduced from degree 3 to degree 1, converted from PLY to SPZ v2 (gzip)",
+    "splatCount": 49807,
+    "bytes": 805603,
+    "upAxis": "+Y",
+    "suggestedDistance": 2.188,
+    "boundsMin": [
+      -0.3987,
+      -0.5,
+      -0.4766
+    ],
+    "boundsMax": [
+      0.3987,
+      0.5,
+      0.4766
+    ]
+  }
+]

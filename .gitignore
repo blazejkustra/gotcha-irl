@@ -39,3 +39,13 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# local secrets and config
+.env
+.dev.vars
+
+# verification evidence
+.verification/
+
+# python
+__pycache__/

@@ -31,7 +31,7 @@ To make a collectible, the app uses two outside services through our server:
 - **KIRI Engine** (KIRI Innovations) builds the 3D model from your video: https://www.kiriengine.app
 - **Anthropic** (the Claude API) writes the AI rating from a few still frames, only if you agree in the app: https://www.anthropic.com
 
-Our server runs on Cloudflare. Each of these companies handles data under its own terms and privacy policy. We don't control them and aren't responsible for them. Our Privacy Policy explains exactly what is sent and when.
+Our server runs on Cloudflare. Each of these companies handles data under its own terms and privacy policy. They are responsible for their own services. Our Privacy Policy explains exactly what is sent and when.
 
 ## Your license to use the app
 

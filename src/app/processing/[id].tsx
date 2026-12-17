@@ -119,7 +119,7 @@ function PersonRejected({ job }: { readonly job: Job }) {
       </T>
       <T variant="body">
         These frames look like a person. Gotcha IRL never rates or keeps people, so this scan was deleted. Try a mug, a
-        plant, a bike: anything that is not a someone.
+        plant, a bike or any other thing.
       </T>
       <PixelButton
         label="Scan something else"

@@ -56,7 +56,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     appleTeamId: process.env.APPLE_TEAM_ID || undefined,
     config: { usesNonExemptEncryption: false },
     infoPlist: {
-      UIBackgroundModes: ['fetch'],
       CFBundleDisplayName: 'Gotcha IRL',
       ITSAppUsesNonExemptEncryption: false,
     },
@@ -65,7 +64,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-sqlite',
-    'expo-audio',
+    ['expo-audio', { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false }],
     'expo-sharing',
     'expo-video',
     [

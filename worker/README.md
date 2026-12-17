@@ -1,11 +1,8 @@
 # Gotcha IRL Worker
 
-Cloudflare Worker that keeps third-party API keys off the device. It does two jobs:
+Cloudflare Worker that keeps the Anthropic API key off the device. It rates scanned objects: the app sends 3 or 4 JPEG key frames, the Worker asks Claude (`claude-sonnet-5-5`) for a trading-card rating and returns it. It is the only part of Gotcha IRL that runs in the cloud; the 3D models are built on the user's own Mac by `../server`.
 
-1. Rates scanned objects: the app sends 3 or 4 JPEG key frames, the Worker asks Claude (`claude-sonnet-5-5`) for a trading-card rating and returns it.
-2. Proxies the KIRI Engine 3DGS API: the app uploads a walk-around video, the Worker forwards it to KIRI Engine and lets the app poll the job and fetch the result link.
-
-The request and response shapes live in `../shared/rating.ts` and `../shared/splatJobs.ts` and are shared with the app.
+The request and response shapes live in `../shared/rating.ts` and are shared with the app.
 
 ## Endpoints
 
@@ -13,9 +10,6 @@ The request and response shapes live in `../shared/rating.ts` and `../shared/spl
 | --- | --- | --- | --- |
 | GET | `/v1/health` | none | `{ "ok": true }` |
 | POST | `/v1/rate` | `RateRequest` JSON | 200 `{ status: "rated", rating }`, `{ status: "person" }` or `{ status: "fallback", rating }` |
-| POST | `/v1/splats` | raw `video/mp4` or `video/quicktime` | 201 `{ jobId }` |
-| GET | `/v1/splats/:jobId` | none | 200 `{ state }` (`uploading`, `processing`, `queued`, `failed`, `done`, `expired`) |
-| GET | `/v1/splats/:jobId/result` | none | 200 `{ url }` (KIRI zip link, valid for 60 minutes) |
 
 Every endpoint except `/v1/health` requires an `X-Install-Id` header holding the UUID v4 the app generates once per install.
 
@@ -23,17 +17,15 @@ Errors use `{ "error": { "code", "message" } }`:
 
 | Status | Code | When |
 | --- | --- | --- |
-| 400 | `bad_request` | Invalid JSON, wrong frame count, bad base64, bad job id |
+| 400 | `bad_request` | Invalid JSON, wrong frame count, bad base64 |
 | 401 | `unauthorized` | Missing or invalid `X-Install-Id` |
 | 404 | `not_found` | Unknown path |
 | 405 | `method_not_allowed` | Wrong method for a known path (`Allow` header set) |
-| 411 | `length_required` | Video upload without `Content-Length` |
 | 413 | `payload_too_large` | Body or frame over the limits below |
 | 415 | `unsupported_media_type` | Wrong `Content-Type` |
-| 429 | `rate_limited` | Rate limit or hourly quota hit (`Retry-After` set) |
+| 429 | `rate_limited` | Rate limit hit (`Retry-After` set) |
 | 500 | `internal_error` | Unexpected error, or `ANTHROPIC_API_KEY` missing |
-| 502 | `upstream_error` | Claude or KIRI Engine failed |
-| 503 | `splat_service_unconfigured` | `KIRI_API_KEY` is unset |
+| 502 | `upstream_error` | Claude failed |
 
 ## Rating behaviour
 
@@ -52,20 +44,14 @@ Errors use `{ "error": { "code", "message" } }`:
 | Rating frame size | 900,000 base64 characters per frame (`LIMITS.maxFrameBase64Chars`) |
 | Rating frames | 3 or 4, `image/jpeg`, `image/png` or `image/webp` |
 | Rating rate limit | 6 requests per 60 s per install id, 20 per 60 s per client IP (`CF-Connecting-IP`) |
-| Video size | 150,000,000 bytes (`SPLAT_LIMITS.maxVideoBytes`), `Content-Length` required |
-| Splat rate limit | 30 requests per 60 s per install id, 60 per 60 s per client IP (all splat endpoints) |
-| Splat job quota | 3 job creations per hour per install id |
 
-The per-minute limits use the Workers Rate Limiting binding (`ratelimits` in `wrangler.jsonc`). Its period can only be 10 or 60 seconds, so the hourly job quota uses a small SQLite-backed Durable Object (`SplatQuota`, one instance per install id) that keeps the timestamps of the last jobs. Both work under `wrangler dev`.
-
-Cloudflare also caps request body size per plan. On a plan whose cap is below 150 MB, Cloudflare rejects larger videos before the Worker runs.
+The limits use the Workers Rate Limiting binding (`ratelimits` in `wrangler.jsonc`), which also works under `wrangler dev`.
 
 ## Data handling
 
 - Key frames: received as base64 JPEGs, forwarded to the Anthropic API for this one rating, then dropped. Nothing is stored.
-- Videos: streamed from the app through the Worker to KIRI Engine as `multipart/form-data` without being buffered or stored by the Worker. KIRI Engine stores the video and the generated model under its own terms.
-- Logs: the Worker logs only status codes, request ids and token counts. It never logs frames, videos or API keys.
-- Install ids and client IPs are used only as rate limit keys. The Durable Object keeps job timestamps per install id, nothing else.
+- Logs: the Worker logs only status codes, request ids and token counts. It never logs frames or API keys.
+- Install ids and client IPs are used only as rate limit keys. The Worker stores nothing.
 
 ## Local development
 
@@ -76,7 +62,7 @@ grep '^ANTHROPIC_API_KEY=' /path/to/your.env > .dev.vars   # or write ANTHROPIC_
 npm run dev                                                  # wrangler dev on 0.0.0.0:8788
 ```
 
-`.dev.vars` is gitignored. Add `KIRI_API_KEY=...` to it to enable the splat endpoints locally; without it they return 503.
+`.dev.vars` is gitignored.
 
 From the iOS simulator use `http://localhost:8788`. From a physical device on the same network use the Mac's LAN address, which `wrangler dev` prints on start.
 
@@ -89,7 +75,7 @@ curl http://localhost:8788/v1/health
 ## Tests
 
 ```sh
-npm test            # vitest: validation, model output parsing, handlers with mocked Anthropic and KIRI fetch
+npm test            # vitest: validation, model output parsing, handlers with a mocked Anthropic fetch
 npm run typecheck   # tsc --noEmit
 ```
 
@@ -98,8 +84,7 @@ npm run typecheck   # tsc --noEmit
 ```sh
 npx wrangler login                        # once
 npx wrangler secret put ANTHROPIC_API_KEY
-npx wrangler secret put KIRI_API_KEY
 npm run deploy                            # wrangler deploy
 ```
 
-The first deploy creates the `SplatQuota` Durable Object from the `v1` migration in `wrangler.jsonc`. The rate limit `namespace_id` values must be unique within the Cloudflare account; change them if they collide with another Worker.
+The rate limit `namespace_id` values must be unique within the Cloudflare account; change them if they collide with another Worker.

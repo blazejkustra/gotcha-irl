@@ -10,34 +10,33 @@ Gotcha IRL rates objects like a trading card: a name, a rarity tier, flavor text
 
 The rating is written by an AI model, so it can be wrong, odd or different from one scan to the next.
 
-## What you film is up to you
+## What you scan is up to you
 
-- You are responsible for the videos you film or import and for where you film them.
-- Only film objects you have the right to film, in places where filming is allowed. Respect other people's property, privacy and rules about photography.
-- Don't film or import anything illegal, or anything you don't have the right to use.
+- You are responsible for what you scan and where you scan it.
+- Only scan objects you have the right to photograph, in places where photography is allowed. Respect other people's property, privacy and rules about photography.
+- Don't scan anything illegal, or anything you don't have the right to use.
 
 ## Objects only, no people
 
-Gotcha IRL is made for objects. Don't scan people, and don't film anyone who hasn't agreed to it. If the main subject of a scan is a person, the app won't rate or save it.
+Gotcha IRL is made for objects. Don't scan people, and don't photograph anyone who hasn't agreed to it. If the main subject of a scan is a person, the app won't rate or save it.
 
 ## Service availability
 
-Your collection lives on your iPhone and works offline. Making a new collectible needs an internet connection and our online services, which may sometimes be slow, limited or unavailable. To keep the services fair for everyone, we limit how many requests one install can make, and we may change, pause or end the online features at any time. A scan may also fail, for example if the video is too short, too dark or too shaky.
+Your collection lives on your iPhone and works offline. Making a new collectible needs the Gotcha IRL server running on your own Mac on the same Wi-Fi, and the AI rating needs an internet connection and our online service, which may sometimes be slow, limited or unavailable. To keep the rating service fair for everyone, we limit how many requests one install can make, and we may change, pause or end it at any time. A scan may also fail, for example if it is too short, too dark or too shaky.
 
 ## Third-party services
 
-To make a collectible, the app uses two outside services through our server:
+The 3D model is built on your own Mac by the Gotcha IRL server, which uses the open-source Brush trainer. No outside 3D service is involved.
 
-- **KIRI Engine** (KIRI Innovations) builds the 3D model from your video: https://www.kiriengine.app
-- **Anthropic** (the Claude API) writes the AI rating from a few still frames, only if you agree in the app: https://www.anthropic.com
+For the AI rating, and only if you agree in the app, a few still frames go through our server to **Anthropic** (the Claude API): https://www.anthropic.com
 
-Our server runs on Cloudflare. Each of these companies handles data under its own terms and privacy policy. They are responsible for their own services. Our Privacy Policy explains exactly what is sent and when.
+Our server runs on Cloudflare. Anthropic and Cloudflare handle data under their own terms and privacy policies and are responsible for their own services. Our Privacy Policy explains exactly what is sent and when.
 
 ## Your license to use the app
 
 We give you a personal, non-exclusive, non-transferable license to use Gotcha IRL on Apple devices you own or control, for your own non-commercial use, under these terms and the Apple Media Services terms. Please don't copy, resell, reverse engineer or misuse the app or its online services, or try to get around its limits.
 
-The 3D models and ratings the app makes from your own videos are yours to keep and enjoy. The app itself, including its design, sounds and artwork, belongs to us or our licensors. Fonts, demo models and open-source software are covered by the licenses listed in Credits.
+The 3D models and ratings the app makes from your own scans are yours to keep and enjoy. The app itself, including its design, sounds and artwork, belongs to us or our licensors. Fonts, demo models and open-source software are covered by the licenses listed in Credits.
 
 ## Disclaimers
 

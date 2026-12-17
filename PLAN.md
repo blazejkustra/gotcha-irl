@@ -15,15 +15,16 @@ Walk around a real object, turn it into a 3D Gaussian-splat collectible, and get
 - Five bundled demo splats with pre-written ratings, seeded on first launch or from Settings.
 - Card grid with sort and filter (rarity, date), detail view with orbit, zoom and pan, rename, delete, share as image.
 
-### c) Camera capture
+### c) ARKit capture and isolation
 - Onboarding (3 screens), camera permission asked in context.
-- Scan screen: live camera, orbit ring driven by device heading, live tips, 20 to 40 s recording.
-- Import an orbit video from the photo library.
+- Local Expo module (`modules/capture`): ARKit world tracking on any iPhone with iOS 17, no LiDAR. Keyframes with intrinsics and poses, raw feature points, orbit ring and tips driven by real poses.
+- On-device isolation: orbit centre from the poses, point cloud crop, Vision foreground masks.
 
-### d) Splat service
-- `SplatProvider` interface; KIRI Engine 3DGS provider proxied through our Worker (key stays server-side).
-- Dev-only `MockSplatProvider` (in-process, multi-minute simulated processing, excluded from release).
-- Job state persisted in SQLite; polling resumes after relaunch and on foreground.
+### d) 3D reconstruction on the user's Mac
+- `server/`: Node server on the LAN, found with Bonjour, trains splats with Brush on the Mac GPU and returns an SPZ.
+- Job state persisted in SQLite; uploads skip files the Mac already has; training resumes from the last checkpoint after a restart of either side.
+- Dev-only recorded scans (Objectron) to run the full pipeline in the simulator.
+- On-device training stays an experiment (see DECISIONS.md).
 
 ### e) Rating backend and consent
 - Cloudflare Worker calling Claude vision with a rubric, zod validation on both sides, retry once then fallback.

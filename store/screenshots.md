@@ -26,11 +26,7 @@ sips -g pixelWidth -g pixelHeight shots/01-collection.png   # expect 1320 x 2868
 
 To get back to a first-launch state (onboarding, no consent given yet), uninstall and reinstall the app, or run `xcrun simctl erase "$UDID"` while it is shut down.
 
-Shots 4 and 5 need a video in the simulator's photo library and a release build pointed at the deployed server (Worker with the Anthropic and KIRI Engine keys set). Add any 20 to 40 second orbit video, for example one filmed on an iPhone:
-
-```sh
-xcrun simctl addmedia "$UDID" path/to/orbit-video.mp4
-```
+Shots 3, 4 and 5 need a real scan. The simulator has no ARKit camera, so use a Debug build with the recorded Objectron scans (see "A real scan in the simulator" in the README): run the Mac server and the rating Worker, push the recordings with `scripts/push-sample-scans.sh "$UDID" .verification/datasets/bundles/shoe`, and start the scan from "Development: recorded scans". That list appears only on the scan screen, so shots 3 to 5 do not show it. Turn the status bar override on for the Debug simulator too.
 
 ## 1. The collection
 
@@ -51,28 +47,28 @@ xcrun simctl addmedia "$UDID" path/to/orbit-video.mp4
 - **Screen:** reveal animation.
 - **State:** card caught mid-flip, with the rarity color and foil visible on the edge.
 - **Caption:** Six tiers from Common to Mythic
-- **Reproduce:** import a video (shot 4 setup) and let it finish, then capture during the flip. If the timing is hard to hit, record the screen with `xcrun simctl io "$UDID" recordVideo --codec=h264 reveal.mp4` and export the best frame at full resolution with `ffmpeg -ss <seconds> -i reveal.mp4 -frames:v 1 shots/03-reveal.png`.
+- **Reproduce:** run a recorded scan (shot 4 setup) and let it finish, then capture during the flip. If the timing is hard to hit, record the screen with `xcrun simctl io "$UDID" recordVideo --codec=h264 reveal.mp4` and export the best frame at full resolution with `ffmpeg -ss <seconds> -i reveal.mp4 -frames:v 1 shots/03-reveal.png`.
 
 ## 4. Your say before anything is rated
 
 - **Screen:** AI consent sheet.
 - **State:** sheet fully open over the app, both the agree and decline buttons visible.
 - **Caption:** AI rating only with your OK
-- **Reproduce:** fresh install, tap "Start scanning" on the last onboarding page, tap "Import an orbit video" and pick the video added with `simctl addmedia`. The sheet appears before the first rating.
+- **Reproduce:** fresh install of the Debug build, push the recorded scans, tap "Start scanning" on the last onboarding page and tap the shoe under "Development: recorded scans". The sheet appears before the first rating, about two minutes later.
 
 ## 5. Building the 3D model
 
 - **Screen:** processing screen.
 - **State:** job in progress with the progress indicator partly filled.
-- **Caption:** Your 3D model builds in the cloud
-- **Reproduce:** after agreeing in shot 4 (or declining), the processing screen stays up for several minutes while KIRI Engine works, which leaves plenty of time to capture.
+- **Caption:** Your Mac builds the 3D model
+- **Reproduce:** start a recorded scan as in shot 4 and capture while the Mac trains, when the screen shows the training step count. Training takes about two minutes.
 
 ## 6. Scanning around an object
 
 - **Screen:** scan screen while recording.
 - **State:** live camera on a real object, orbit ring about half filled, a scanning tip on screen.
 - **Caption:** Walk around it to scan
-- **Reproduce:** the simulator has no camera feed or motion sensors, so this shot needs a physical iPhone 16 Pro Max or 17 Pro Max (both capture at 1320 x 2868). Start a scan, walk half way around a well-lit object and press the side button and volume up together. Drop this shot if no 6.9-inch device is available.
+- **Reproduce:** the simulator has no camera feed or ARKit tracking, so this shot needs a physical iPhone 16 Pro Max or 17 Pro Max (both capture at 1320 x 2868). Start a scan, walk half way around a well-lit object and press the side button and volume up together. Drop this shot if no 6.9-inch device is available.
 
 ## 7. Stats on the card
 

@@ -14,14 +14,14 @@ Collect real objects in 3D
 
 Walk around a real object, turn it into a 3D collectible and find out how rare it is. Five sample finds are ready to explore the moment you open the app.
 
-## Description (1893 of 4000 characters)
+## Description (1952 of 4000 characters)
 
 ```
 Gotcha IRL turns the things around you into collectibles.
 
-Pick an object: an old radio, a houseplant, a strange mug from the thrift store. Walk around it with your iPhone while the app films a 20 to 40 second orbit video. A ring on screen fills in as you go, so you can see when you have covered every side. Already have a good walk-around clip? Import it from your photo library instead.
+Pick an object: an old radio, a houseplant, a strange mug from the thrift store. Walk one slow circle around it with your iPhone. A ring on screen fills in from your real position as you go, so you can see when you have covered every side. Any iPhone that runs iOS 17 works, no LiDAR needed.
 
-Your video becomes a 3D Gaussian splat you can spin, zoom and inspect from any angle. Then an AI rates it like a trading card:
+Your Mac turns the scan into a 3D Gaussian splat you can spin, zoom and inspect from any angle. Then an AI rates it like a trading card:
 - a name and a line of flavor text
 - a rarity tier: Common, Uncommon, Rare, Epic, Legendary or Mythic
 - stats for age, craft, condition and uniqueness
@@ -31,11 +31,13 @@ Every tier gets its own reveal fanfare, and the whole app has the look and sound
 Try it right away
 Gotcha IRL comes with a demo collection of five sample collectibles, so you can explore the 3D viewer and the cards before you scan anything, without a camera or a network connection.
 
+What you need to scan
+Building a 3D model takes a lot of GPU work, so it runs on your own Mac: start the free Gotcha IRL server on a Mac with Apple silicon, keep your iPhone on the same Wi-Fi, and the app finds it by itself.
+
 Your data stays yours
 - No account, no ads, no analytics, no tracking.
-- Your collection is stored on your iPhone and works offline.
-- Building the 3D model uses a cloud service: your video is uploaded through our server to KIRI Engine, which creates the model. The finished 3D file is saved on your iPhone.
-- The AI rating needs a network connection and your permission. Before the first rating, the app asks whether it may send 3 or 4 still frames from your video to Anthropic's Claude. If you say no, your collectible is saved without a rating. You can change your choice at any time in Settings.
+- Your scan photos and 3D models stay on your iPhone and your own Mac. No cloud 3D service ever sees them.
+- The AI rating needs a network connection and your permission. Before the first rating, the app asks whether it may send 4 still frames of your scan to Anthropic's Claude. If you say no, your collectible is saved without a rating. You can change your choice at any time in Settings.
 - Objects only: if the main subject is a person, the app won't rate or save it.
 
 Ratings are a game. They are meant for fun and make no claim about what anything is worth.
@@ -76,7 +78,7 @@ Answer every content question with "None" and every yes/no question with "No":
 - Messaging and Chat: No
 - Advertising: No
 - Gambling: No
-- Loot boxes: No (rarity tiers are a rating of a real object you filmed; nothing is bought or drawn at random)
+- Loot boxes: No (rarity tiers are a rating of a real object you scanned; nothing is bought or drawn at random)
 - Parental Controls: No
 - Age Assurance: No
 - Made for Kids: No

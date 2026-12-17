@@ -59,7 +59,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       CFBundleDisplayName: 'Gotcha IRL',
       ITSAppUsesNonExemptEncryption: false,
       NSCameraUsageDescription:
-        'Gotcha IRL uses the camera while you walk around an object, so the phone can build a 3D collectible of it.',
+        'Gotcha IRL uses the camera while you walk around an object, so it can turn the object into a 3D collectible.',
       NSLocalNetworkUsageDescription:
         'Gotcha IRL looks for your Mac on this Wi-Fi so it can build your 3D collectibles there instead of in the cloud.',
       NSBonjourServices: ['_gotchairl._tcp'],

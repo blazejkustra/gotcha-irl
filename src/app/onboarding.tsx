@@ -84,7 +84,7 @@ function WalkPage() {
       </View>
       <PageText
         title="Walk one slow circle"
-        body="Film 20 to 40 seconds while you circle the object. The ring fills as you go and tips pop up if you rush or it gets too dark."
+        body="Keep the object in the middle while you walk around it. The ring fills from where your phone really is, and tips pop up if you rush or it gets too dark."
       />
     </>
   );

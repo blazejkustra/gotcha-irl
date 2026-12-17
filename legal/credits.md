@@ -70,7 +70,7 @@ Gotcha IRL uses these open-source libraries, among others. Each one is released 
 - **TypeGPU Kit**, copyright 2026 Software Mansion: https://github.com/software-mansion/typegpu-kit
 - **@typegpu/noise** and **@typegpu/color**, copyright 2025 Software Mansion: https://github.com/software-mansion/TypeGPU
 - **react-native-webgpu**, copyright 2024 William Candillon: https://github.com/wcandillon/react-native-webgpu
-- **Expo** and its modules (including Expo Router, expo-camera, expo-sqlite and expo-video), copyright 2015-present 650 Industries, Inc. (aka Expo): https://github.com/expo/expo
+- **Expo** and its modules (including Expo Router, expo-sqlite, expo-file-system and expo-image-manipulator), copyright 2015-present 650 Industries, Inc. (aka Expo): https://github.com/expo/expo
 - **React Native**, copyright Meta Platforms, Inc. and affiliates: https://github.com/react/react-native
 - **React**, copyright Meta Platforms, Inc. and affiliates: https://github.com/react/react
 - **React Native Reanimated** and **React Native Worklets**, by Software Mansion: https://github.com/software-mansion/react-native-reanimated
@@ -81,6 +81,10 @@ Gotcha IRL uses these open-source libraries, among others. Each one is released 
 - **wgpu-matrix**, copyright 2022 Gregg Tavares: https://github.com/greggman/wgpu-matrix
 - **zod**, copyright 2025 Colin McDonnell: https://github.com/colinhacks/zod
 - **fflate**, copyright 2026 Arjun Barrett: https://github.com/101arrowz/fflate
+
+### The Mac server
+
+The 3D models are trained on your Mac by **Brush**, copyright Arthur Brussee and contributors, released under the Apache License 2.0: https://github.com/ArthurBrussee/brush and https://www.apache.org/licenses/LICENSE-2.0. The app itself does not include Brush: the Gotcha IRL server downloads the official Brush release onto your Mac the first time it starts.
 
 ### MIT License
 

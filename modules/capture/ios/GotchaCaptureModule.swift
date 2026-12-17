@@ -45,6 +45,13 @@ public class GotchaCaptureModule: Module {
       return ["center": orbit.center, "radius": orbit.radius, "keptPoints": orbit.keptPoints]
     }
 
+    AsyncFunction("packTrainingImages") { (bundleUri: URL, width: Int) async throws -> [String: Any] in
+      let packed = try await Task.detached(priority: .userInitiated) {
+        try TrainingImages.pack(bundle: bundleUri, width: width)
+      }.value
+      return ["uri": packed.url.absoluteString, "width": packed.width, "height": packed.height, "count": packed.count]
+    }
+
     AsyncFunction("findServers") { (timeoutMs: Double, promise: Promise) in
       let browser = ServerBrowser()
       browsers.append(browser)

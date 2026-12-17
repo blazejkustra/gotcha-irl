@@ -29,7 +29,7 @@ Nothing is sent when you browse your collection, look at the demo items or chang
 
 ### Building the 3D model (your own Mac)
 
-**When:** each time you finish a scan.
+**When:** each time you finish a scan, unless you turned on "Experimental: train on this iPhone" in Settings. With that on, the model is built on the iPhone and the scan goes nowhere.
 
 **What and to whom:** the app sends the scan (the photos, their camera positions, the masks and a rough point cloud) over your local Wi-Fi to the Gotcha IRL server you run on your own Mac. Your Mac builds the 3D model and the app downloads it back. The Mac deletes the scan once the iPhone has the model. This traffic stays on your local network and never reaches us or anyone else. The app finds your Mac with Bonjour, which is why it asks for Local Network access.
 
@@ -79,7 +79,7 @@ Gotcha IRL is meant for a general audience and does not target children under 13
 - **Delete a collectible:** deleting it in the app removes its 3D file and details from your iPhone.
 - **Delete everything:** deleting the app removes everything it stored on your iPhone, including your collection, settings and install ID.
 - **Stop AI rating:** turn AI rating off in Settings. Future rating requests stop.
-- **Use it offline:** your collection and the demo collection work without a network connection. Making a new collectible needs your Mac on the same Wi-Fi, and the AI rating needs the internet.
+- **Use it offline:** your collection and the demo collection work without a network connection. Making a new collectible needs your Mac on the same Wi-Fi (or the experimental on-iPhone training), and the AI rating needs the internet.
 - **Delete scans on your Mac:** the server deletes each scan after the iPhone downloads its model. Deleting the server's `data` folder removes anything left over.
 
 Copies held by Anthropic are handled under its own policies, linked above.

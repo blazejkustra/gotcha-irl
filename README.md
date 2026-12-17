@@ -56,6 +56,8 @@ A scan of 100 to 150 photos trains in about two minutes on an M-series Mac.
 
 The processing screen then shows each step: finding the object (on the phone), picking key frames, sending the photos to your Mac, training, and the AI rating. You can close the app at any point and it picks up where it left off. If the Mac isn't found, Settings > 3D builds has **Find my Mac** and a field for its address (`192.168.1.20:8790`).
 
+No Mac at hand? Settings > 3D builds > **Experimental: train on this iPhone** trains the model on the phone's GPU instead. It takes a few minutes with the app open (leaving the app pauses it and it continues later), the models are softer than the Mac's, and it has only been run on the simulator so far. See "On-device training" in DECISIONS.md.
+
 For the AI rating, run the Worker too (next section) or point the app at a deployed Worker with `EXPO_PUBLIC_API_URL`.
 
 ## Run it in the simulator
@@ -155,9 +157,10 @@ These need your accounts, so they are not automated.
 | `src/render/` | TypeGPU Kit splat scene, CRT post-process, gesture hosts |
 | `src/pipeline/` | The scan job runner: isolation, key frames, upload, training, rating, backoff and resume |
 | `src/scan/` | Scan ring coverage and tips from ARKit poses |
+| `src/train/` | The experimental on-device trainer: WGSL kernels, training loop, SPZ writer |
 | `src/lib/` | SQLite storage, settings, files, rating API client, Mac server client, demo catalog |
 | `src/ui/`, `src/theme/` | Retro UI components and the design tokens |
-| `modules/capture/` | Local Expo module: ARKit capture, keyframe selection, Vision isolation, Bonjour discovery |
+| `modules/capture/` | Local Expo module: ARKit capture, keyframe selection, Vision isolation, training image packing, Bonjour discovery |
 | `server/` | The Mac reconstruction server (Node, no dependencies) and its Brush installer |
 | `shared/` | Zod schemas shared with the Worker |
 | `worker/` | Cloudflare Worker (see `worker/README.md`) |

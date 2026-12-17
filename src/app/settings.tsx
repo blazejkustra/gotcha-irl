@@ -124,6 +124,12 @@ export default function SettingsScreen() {
         </Section>
         <Section title="3D builds">
           <MacServerSettings settings={settings} />
+          <Toggle
+            label="Experimental: train on this iPhone"
+            description="Builds the 3D model on the phone's GPU instead of your Mac, with no Mac needed. Takes a few minutes and keeps the app open; leaving the app pauses it."
+            value={settings.trainer === 'phone'}
+            onChange={(on) => void updateSettings({ trainer: on ? 'phone' : 'mac' })}
+          />
         </Section>
         <Section title="Feel">
           <Toggle label="Sound effects" value={settings.sound} onChange={(sound) => void updateSettings({ sound })} />

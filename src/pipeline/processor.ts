@@ -166,7 +166,8 @@ async function trainOnMac(job: Job) {
 
 async function trainOnThisPhone(job: Job) {
   const splatPath = scanPaths(job.id).splat;
-  await trainOnPhone(job, progressReporter(job.id, 'training'));
+  await updateJob(job.id, { stage: 'training' });
+  if (!(await trainOnPhone(job, progressReporter(job.id, 'training')))) return;
   await updateJob(job.id, { splatPath, progress: 1, stage: null, state: await nextState({ ...job, splatPath }) });
   deleteFolderQuietly(job.scanDir);
 }

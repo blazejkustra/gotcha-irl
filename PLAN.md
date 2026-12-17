@@ -24,7 +24,7 @@ Walk around a real object, turn it into a 3D Gaussian-splat collectible, and get
 - `server/`: Node server on the LAN, found with Bonjour, trains splats with Brush on the Mac GPU and returns an SPZ.
 - Job state persisted in SQLite; uploads skip files the Mac already has; training resumes from the last checkpoint after a restart of either side.
 - Dev-only recorded scans (Objectron) to run the full pipeline in the simulator.
-- On-device training stays an experiment (see DECISIONS.md).
+- Experimental on-device trainer behind a Settings toggle: WebGPU 3DGS with L1 + SSIM, densify and prune, checkpoints, SPZ out (see DECISIONS.md).
 
 ### e) Rating backend and consent
 - Cloudflare Worker calling Claude vision with a rubric, zod validation on both sides, retry once then fallback.

@@ -27,6 +27,13 @@ export interface Orbit {
   readonly keptPoints: number;
 }
 
+export interface PackedImages {
+  readonly uri: string;
+  readonly width: number;
+  readonly height: number;
+  readonly count: number;
+}
+
 export interface FoundServer {
   readonly name: string;
   readonly url: string;
@@ -44,6 +51,7 @@ declare class GotchaCaptureModule extends NativeModule<Events> {
   finish(): Promise<CaptureResult>;
   cancel(): Promise<void>;
   isolate(bundleUri: string): Promise<Orbit>;
+  packTrainingImages(bundleUri: string, width: number): Promise<PackedImages>;
   findServers(timeoutMs: number): Promise<FoundServer[]>;
 }
 

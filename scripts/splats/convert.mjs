@@ -12,6 +12,7 @@ import {
   writeSpz,
   readSpz,
   renderPreviewPng,
+  centerAndNormalize,
 } from './splat-io.mjs';
 
 const [configPath, sourceDir, outDir, previewDir] = process.argv.slice(2);
@@ -38,18 +39,6 @@ function reorient(splat, rotation) {
   };
 }
 
-function centerAndNormalize(splats) {
-  const { min, max } = boundsOf(splats.map((s) => s.position));
-  const center = min.map((v, k) => (v + max[k]) / 2);
-  const factor = TARGET_SIZE / Math.max(...max.map((v, k) => v - min[k]));
-  const logFactor = Math.log(factor);
-  return splats.map((s) => ({
-    ...s,
-    position: s.position.map((v, k) => (v - center[k]) * factor),
-    logScale: s.logScale.map((v) => v + logFactor),
-  }));
-}
-
 function suggestedDistance({ min, max }) {
   const radius = Math.hypot(...max.map((v, k) => (v - min[k]) / 2));
   return (radius / Math.sin((FOV_Y_DEGREES * Math.PI) / 360)) * 1.05;
@@ -58,7 +47,7 @@ function suggestedDistance({ min, max }) {
 function processObject(object) {
   const source = splatsFromPly(readPly(readFileSync(join(sourceDir, object.input))));
   const kept = source.filter((s) => s.alpha >= MIN_ALPHA).map((s) => reorient(s, zUpToYUp));
-  const splats = centerAndNormalize(kept);
+  const splats = centerAndNormalize(kept, TARGET_SIZE);
   const file = `${object.slug}.spz`;
   const bytes = writeSpz(splats, { shDegree: SPZ_SH_DEGREE });
   writeFileSync(join(outDir, file), bytes);

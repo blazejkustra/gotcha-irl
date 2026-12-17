@@ -187,6 +187,18 @@ export function boundsOf(points) {
   return { min, max };
 }
 
+export function centerAndNormalize(splats, targetSize = 1) {
+  const { min, max } = boundsOf(splats.map((s) => s.position));
+  const center = min.map((v, k) => (v + max[k]) / 2);
+  const factor = targetSize / Math.max(...max.map((v, k) => v - min[k]));
+  const logFactor = Math.log(factor);
+  return splats.map((s) => ({
+    ...s,
+    position: s.position.map((v, k) => (v - center[k]) * factor),
+    logScale: s.logScale.map((v) => v + logFactor),
+  }));
+}
+
 export function percentile(values, q) {
   const sorted = Float64Array.from(values).sort();
   return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];

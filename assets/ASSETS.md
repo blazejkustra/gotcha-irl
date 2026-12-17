@@ -24,8 +24,8 @@ Source: the `google/fonts` GitHub repository pinned at commit `ff5f6bca9517e1875
 
 | File | Version | Source |
 | --- | --- | --- |
-| `fonts/PixelifySans-Regular.ttf` | 1.000 | static `wght=400` instance of https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl/pixelifysans/PixelifySans%5Bwght%5D.ttf, made with fontTools `varLib.instancer` |
-| `fonts/PixelifySans-Bold.ttf` | 1.000 | static `wght=700` instance of the same variable font |
+| `fonts/PixelifySans-Regular.ttf` | 1.000 | static `wght=400` instance of https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl/pixelifysans/PixelifySans%5Bwght%5D.ttf, made with fontTools `varLib.instancer`, ligature features removed |
+| `fonts/PixelifySans-Bold.ttf` | 1.000 | static `wght=700` instance of the same variable font, ligature features removed |
 | `fonts/IBMPlexMono-Regular.ttf` | 2.3 | https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl/ibmplexmono/IBMPlexMono-Regular.ttf |
 | `fonts/IBMPlexMono-SemiBold.ttf` | 2.3 | https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl/ibmplexmono/IBMPlexMono-SemiBold.ttf |
 | `fonts/IBMPlexMono-Bold.ttf` | 2.3 | https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl/ibmplexmono/IBMPlexMono-Bold.ttf |

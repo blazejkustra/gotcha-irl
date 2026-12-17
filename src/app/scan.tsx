@@ -247,10 +247,10 @@ export default function Scan() {
 
   const renderBody = () => {
     if (available === null || !permission) return <StateView kind="loading" title="Starting camera" />;
-    if (!available) return <NoCamera onError={showError} />;
     if (!permission.granted) {
       return <PermissionGate canAskAgain={permission.canAskAgain} onAllow={() => void requestPermission()} onError={showError} />;
     }
+    if (!available) return <NoCamera onError={showError} />;
     return <CameraScan onError={showError} />;
   };
 

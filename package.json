@@ -29,7 +29,7 @@
     "expo-video": "~59.0.1",
     "fflate": "^0.8.4",
     "react": "19.3.0",
-    "react-native": "0.89.0",
+    "react-native": "0.89.1",
     "react-native-gesture-handler": "~3.5.1",
     "react-native-reanimated": "4.8.1",
     "react-native-safe-area-context": "~5.11.1",
@@ -42,6 +42,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@react-native/jest-preset": "0.89.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "@webgpu/types": "^0.1.74",
@@ -72,11 +73,13 @@
     ],
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1",
-      "^@shared/(.*)$": "<rootDir>/shared/$1"
+      "^@shared/(.*)$": "<rootDir>/shared/$1",
+      "\\.(spz|ply|wav|md)$": "<rootDir>/jest/assetStub.js"
     },
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/worker/"
+      "/worker/",
+      "/ios/"
     ]
   }
 }

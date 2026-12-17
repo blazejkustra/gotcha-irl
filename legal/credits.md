@@ -50,7 +50,7 @@ Both fonts are licensed under the SIL Open Font License, Version 1.1: https://op
 
 - Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)
 - License: SIL Open Font License 1.1
-- The app includes the Regular and Bold weights, made from the variable font in the Google Fonts repository.
+- The app includes the Regular and Bold weights, made from the variable font in the Google Fonts repository, with the ligature features removed.
 
 ### IBM Plex Mono
 

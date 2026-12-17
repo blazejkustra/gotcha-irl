@@ -36,8 +36,8 @@ export function ConsentSheet({ visible, onAgree, onDecline }: Props) {
       }
     >
       <Point title="What is sent">
-        3 to 4 still frames picked from your scan video, as JPEG images of at most 768 pixels. The video and the 3D
-        model stay on your phone.
+        3 to 4 still frames picked from your scan video, as JPEG images of at most 768 pixels. Nothing else from
+        your phone is sent for rating.
       </Point>
       <Point title="Who gets it">
         Our rating server passes the frames to Anthropic, the company behind the Claude AI model, which writes the

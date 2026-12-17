@@ -27,12 +27,30 @@ fetch pixelifysans/OFL.txt "$OUT/licenses/PixelifySans-OFL.txt"
 "$PYTHON" -I - "$WORK/PixelifySans-VF.ttf" "$OUT" <<'PY'
 import sys
 from fontTools.ttLib import TTFont
+from fontTools.subset import Options, Subsetter
 from fontTools.varLib.instancer import instantiateVariableFont
+
+BROKEN_LIGATURES = {"liga", "dlig"}
+
+
+def without_ligatures(font):
+    features = {record.FeatureTag for record in font["GSUB"].table.FeatureList.FeatureRecord}
+    options = Options()
+    options.layout_features = sorted(features - BROKEN_LIGATURES)
+    options.glyph_names = True
+    options.notdef_outline = True
+    options.name_IDs = ["*"]
+    options.name_languages = ["*"]
+    subsetter = Subsetter(options)
+    subsetter.populate(glyphs=font.getGlyphOrder())
+    subsetter.subset(font)
+    return font
+
 
 source, out = sys.argv[1], sys.argv[2]
 for style, weight in (("Regular", 400), ("Bold", 700)):
     font = instantiateVariableFont(TTFont(source), {"wght": weight}, updateFontNames=True)
-    font.save(f"{out}/PixelifySans-{style}.ttf")
+    without_ligatures(font).save(f"{out}/PixelifySans-{style}.ttf")
 PY
 
 ls -l "$OUT" "$OUT/licenses"

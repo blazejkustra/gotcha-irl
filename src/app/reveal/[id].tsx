@@ -116,10 +116,7 @@ function RevealStage({ item, crt }: { readonly item: Item; readonly crt: boolean
         accessibilityLabel={phase === 'sealed' ? 'Sealed pack. Double tap to open.' : `${item.name}, ${item.rating?.rarity ?? 'unrated'}`}
         style={styles.stage}
       >
-        <Animated.View style={[styles.face, back]}>
-          <Pack item={item} />
-        </Animated.View>
-        <Animated.View style={[styles.face, front]} pointerEvents={phase === 'revealed' ? 'auto' : 'none'}>
+        <Animated.View style={[styles.face, front]}>
           <CollectibleCard
             name={item.name}
             serial={item.serial}
@@ -127,6 +124,9 @@ function RevealStage({ item, crt }: { readonly item: Item; readonly crt: boolean
             fallback={item.ratingStatus === 'fallback'}
             art={<RevealArt item={item} live={phase === 'revealed'} crt={crt} />}
           />
+        </Animated.View>
+        <Animated.View style={[styles.face, styles.packFace, back]} pointerEvents="none">
+          <Pack item={item} />
         </Animated.View>
       </Pressable>
       {phase === 'revealed' ? (
@@ -179,10 +179,11 @@ export default function Reveal() {
 
 const styles = StyleSheet.create({
   content: { padding: space.lg, gap: space.xl, flexGrow: 1, justifyContent: 'center' },
-  stage: { minHeight: 560 },
-  face: { position: 'absolute', top: 0, left: 0, right: 0, backfaceVisibility: 'hidden' },
+  stage: { alignSelf: 'stretch' },
+  face: { backfaceVisibility: 'hidden' },
+  packFace: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   pack: {
-    height: 560,
+    flex: 1,
     borderWidth: border.chunky,
     borderColor: palette.mint,
     overflow: 'hidden',

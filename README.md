@@ -26,7 +26,7 @@ npx expo prebuild --platform ios --clean
 npx expo run:ios --device "iPhone 17 Pro Max"
 ```
 
-`npm install` also applies the patches in `patches/` (Metro and worklets Bundle Mode patches required by TypeGPU Kit, plus an expo-modules-core fix). If your npm skipped the `postinstall` script, run `npx patch-package` once.
+`npm install` also applies the patches in `patches/` (the Metro, metro-runtime and worklets Bundle Mode patches that TypeGPU Kit needs). If your npm skipped the `postinstall` script, run `npx patch-package` once.
 
 `expo run:ios` builds the Debug app, installs it, starts Metro and opens the app. Use any simulator name from `xcrun simctl list devices available`.
 

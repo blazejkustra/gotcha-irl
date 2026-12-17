@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": ["src", "test", "vitest.config.ts", "../shared"]
+  "include": ["src", "test", "vitest.config.ts", "../shared/*.ts"]
 }

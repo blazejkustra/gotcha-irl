@@ -1,7 +1,6 @@
 import type { Deps, Env } from './env';
 import { HttpError, errorResponse, json } from './http';
 import { handleRate } from './rate';
-import { handleCreateSplat, handleSplatResult, handleSplatStatus } from './splats';
 
 type RouteHandler = (request: Request, env: Env, deps: Deps, param: string) => Promise<Response>;
 
@@ -13,9 +12,6 @@ interface Route {
 const ROUTES: Route[] = [
   { pattern: /^\/v1\/health$/, methods: { GET: async () => json({ ok: true }) } },
   { pattern: /^\/v1\/rate$/, methods: { POST: handleRate } },
-  { pattern: /^\/v1\/splats$/, methods: { POST: handleCreateSplat } },
-  { pattern: /^\/v1\/splats\/([^/]+)$/, methods: { GET: handleSplatStatus } },
-  { pattern: /^\/v1\/splats\/([^/]+)\/result$/, methods: { GET: handleSplatResult } },
 ];
 
 export async function handleRequest(request: Request, env: Env, deps: Deps): Promise<Response> {

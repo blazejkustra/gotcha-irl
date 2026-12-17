@@ -28,7 +28,7 @@ export function requireContentType(request: Request, allowed: readonly string[])
   return mediaType;
 }
 
-export function declaredLength(request: Request): number | null {
+function declaredLength(request: Request): number | null {
   const header = request.headers.get('content-length');
   if (header === null) return null;
   const length = Number(header);

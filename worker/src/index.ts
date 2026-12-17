@@ -1,8 +1,6 @@
 import type { Env } from './env';
 import { handleRequest } from './router';
 
-export { SplatQuota } from './quota';
-
 const workerFetch: typeof fetch = (input, init) => fetch(input, init);
 
 export default {

@@ -6,12 +6,6 @@
   "observability": { "enabled": true },
   "ratelimits": [
     { "name": "RATE_INSTALL_LIMITER", "namespace_id": "4101", "simple": { "limit": 6, "period": 60 } },
-    { "name": "RATE_IP_LIMITER", "namespace_id": "4102", "simple": { "limit": 20, "period": 60 } },
-    { "name": "SPLAT_INSTALL_LIMITER", "namespace_id": "4103", "simple": { "limit": 30, "period": 60 } },
-    { "name": "SPLAT_IP_LIMITER", "namespace_id": "4104", "simple": { "limit": 60, "period": 60 } }
-  ],
-  "durable_objects": {
-    "bindings": [{ "name": "SPLAT_QUOTA", "class_name": "SplatQuota" }]
-  },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SplatQuota"] }]
+    { "name": "RATE_IP_LIMITER", "namespace_id": "4102", "simple": { "limit": 20, "period": 60 } }
+  ]
 }

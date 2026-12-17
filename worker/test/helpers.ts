@@ -4,7 +4,6 @@ import type { Deps, Env } from '../src/env';
 import { handleRequest } from '../src/router';
 
 export const INSTALL_ID = '6f1c2a9e-3b4d-4e5f-8a6b-7c8d9e0f1a2b';
-export const JOB_ID = '0123456789abcdef0123456789abcdef';
 export const TINY_JPEG_BASE64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==';
 
 export const SAMPLE_RATING: Rating = {
@@ -21,22 +20,10 @@ export function fakeLimiter(allowed = true) {
   return { limit: vi.fn(async () => ({ success: allowed })) };
 }
 
-export function fakeQuota(allowed = true, retryAfterSeconds = 0) {
-  const consume = vi.fn(async () => ({ allowed, retryAfterSeconds }));
-  return {
-    consume,
-    namespace: { idFromName: vi.fn((name: string) => name), get: vi.fn(() => ({ consume })) },
-  };
-}
-
 export interface EnvOverrides {
   ANTHROPIC_API_KEY?: string;
-  KIRI_API_KEY?: string;
   RATE_INSTALL_LIMITER?: ReturnType<typeof fakeLimiter>;
   RATE_IP_LIMITER?: ReturnType<typeof fakeLimiter>;
-  SPLAT_INSTALL_LIMITER?: ReturnType<typeof fakeLimiter>;
-  SPLAT_IP_LIMITER?: ReturnType<typeof fakeLimiter>;
-  SPLAT_QUOTA?: ReturnType<typeof fakeQuota>['namespace'];
 }
 
 export function makeEnv(overrides: EnvOverrides = {}): Env {
@@ -44,9 +31,6 @@ export function makeEnv(overrides: EnvOverrides = {}): Env {
     ANTHROPIC_API_KEY: 'test-key',
     RATE_INSTALL_LIMITER: fakeLimiter(),
     RATE_IP_LIMITER: fakeLimiter(),
-    SPLAT_INSTALL_LIMITER: fakeLimiter(),
-    SPLAT_IP_LIMITER: fakeLimiter(),
-    SPLAT_QUOTA: fakeQuota().namespace,
     ...overrides,
   } as unknown as Env;
 }

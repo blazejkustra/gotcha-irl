@@ -86,6 +86,9 @@ describe('scan coverage', () => {
     expect(tipFor(coverage, { ...steady, turnSpeed: 80 })).toBe('too_fast');
     expect(tipFor(coverage, { ...steady, tracking: 'limited', trackingReason: 'insufficientFeatures' })).toBe('low_detail');
     expect(tipFor(coverage, { ...steady, dark: true })).toBe('too_dark');
+    expect(tipFor(coverage, { ...steady, tracking: 'limited', trackingReason: 'relocalizing' })).toBe('lost');
+    expect(tipFor(coverage, { ...steady, hot: true })).toBe('too_hot');
+    expect(tipFor(coverage, { ...steady, hot: true, turnSpeed: 80 })).toBe('too_fast');
     expect(tipFor(coverage, steady)).toBe('keep_going');
   });
 

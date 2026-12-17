@@ -12,11 +12,13 @@ struct CaptureUpdate {
   var moveSpeed: Float
   var sharpness: Float
   var dark: Bool
+  var hot: Bool
 
   var body: [String: Any?] {
     [
       "tracking": tracking, "trackingReason": trackingReason, "keyframes": keyframes, "azimuth": azimuth,
       "turnSpeed": turnSpeed, "moveSpeed": moveSpeed, "sharpness": sharpness, "dark": dark,
+      "hot": hot,
     ]
   }
 }
@@ -101,12 +103,13 @@ final class CaptureSession: NSObject, ARSessionDelegate {
   }
 
   func finish() throws -> CaptureResult {
-    let (url, kept, points) = queue.sync { () -> (URL?, [BundleFrame], [SIMD3<Float>]) in
+    let (url, frames, points) = queue.sync { () -> (URL?, [BundleFrame], [SIMD3<Float>]) in
       defer { bundle = nil }
-      return (bundle, frames, Array(featurePoints.values))
+      return (bundle, self.frames, Array(featurePoints.values))
     }
     guard let url else { throw CaptureError.notRecording }
     writer.sync {}
+    let kept = frames.filter { FileManager.default.fileExists(atPath: url.appendingPathComponent($0.file_path).path) }
     guard kept.count >= Self.minKeyframes else { throw CaptureError.tooFewPhotos(kept.count) }
     let transforms = BundleTransforms(frames: kept, ply_file_path: nil, gotcha: BundleInfo(version: 1, source: "arkit", orbit: nil))
     try BundleFiles.writeTransforms(transforms, to: url)
@@ -137,9 +140,14 @@ final class CaptureSession: NSObject, ARSessionDelegate {
     lastUpdate = frame.timestamp
     let update = CaptureUpdate(
       tracking: tracking.state, trackingReason: tracking.reason, keyframes: selector.count, azimuth: currentAzimuth(pose),
-      turnSpeed: turn, moveSpeed: move, sharpness: sharpness, dark: dark
+      turnSpeed: turn, moveSpeed: move, sharpness: sharpness, dark: dark,
+      hot: ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
     )
     DispatchQueue.main.async { self.onUpdate?(update) }
+  }
+
+  func sessionShouldAttemptRelocalization(_ session: ARSession) -> Bool {
+    true
   }
 
   private func currentAzimuth(_ pose: simd_float4x4) -> Float? {

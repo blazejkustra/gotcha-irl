@@ -14,6 +14,7 @@ export interface CaptureUpdate {
   readonly moveSpeed: number;
   readonly sharpness: number;
   readonly dark: boolean;
+  readonly hot: boolean;
 }
 
 export interface CaptureResult {

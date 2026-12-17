@@ -10,6 +10,7 @@ export interface PoseSample {
   readonly turnSpeed: number;
   readonly moveSpeed: number;
   readonly dark: boolean;
+  readonly hot?: boolean;
 }
 
 export interface Coverage {
@@ -17,7 +18,7 @@ export interface Coverage {
   readonly segment: number;
 }
 
-export type ScanTip = 'starting' | 'too_fast' | 'low_detail' | 'too_dark' | 'keep_going' | 'complete';
+export type ScanTip = 'starting' | 'lost' | 'too_fast' | 'too_hot' | 'low_detail' | 'too_dark' | 'keep_going' | 'complete';
 
 export function emptyCoverage(): Coverage {
   return { covered: Array.from({ length: RING_SEGMENTS }, () => false), segment: -1 };
@@ -43,8 +44,10 @@ export function coveredFraction(coverage: Pick<Coverage, 'covered'>): number {
 export function tipFor(coverage: Coverage, sample: PoseSample | null): ScanTip {
   if (coveredFraction(coverage) >= COMPLETE_SHARE) return 'complete';
   if (!sample || sample.trackingReason === 'initializing' || sample.tracking === 'notAvailable') return 'starting';
+  if (sample.trackingReason === 'relocalizing') return 'lost';
   if (sample.trackingReason === 'excessiveMotion') return 'too_fast';
   if (sample.turnSpeed > FAST_TURN_DEG_PER_S || sample.moveSpeed > FAST_MOVE_M_PER_S) return 'too_fast';
+  if (sample.hot) return 'too_hot';
   if (sample.trackingReason === 'insufficientFeatures') return 'low_detail';
   if (sample.dark) return 'too_dark';
   return 'keep_going';
@@ -52,7 +55,9 @@ export function tipFor(coverage: Coverage, sample: PoseSample | null): ScanTip {
 
 export const TIP_TEXT: Record<ScanTip, string> = {
   starting: 'Move the phone a little so it can get its bearings',
+  lost: 'Point back at the object from where you paused',
   too_fast: 'Slow down: walk the circle gently',
+  too_hot: 'Your iPhone is hot. Let it cool down, then keep going',
   low_detail: 'Aim at the object on a textured surface',
   too_dark: 'More light, please: it is too dark to scan',
   keep_going: 'Keep the object centered and keep walking',

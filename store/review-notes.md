@@ -17,7 +17,7 @@ Demo mode (no camera or network needed):
 - The demo collection works fully offline: browse the cards, open a detail view and spin or zoom the 3D model.
 
 Testing the scan flow without walking around an object:
-- Open the scan screen and tap "Import video".
+- Tap "Scan an object", then "Import an orbit video" (it works with or without camera access).
 - Pick any 20 to 40 second video from the photo library. A slow, steady walk around one object gives the best 3D result.
 - The video is uploaded to our server, which forwards it to KIRI Engine to build the 3D model. Processing can take a few minutes. You can leave the app; it picks up the job when you return.
 - To keep the service fair, each install can start 3 new 3D models per hour. After that, our server turns new 3D requests away until the hour has passed.
@@ -34,7 +34,7 @@ The app rates objects only. If the main subject of the frames is a person, the a
 
 Privacy:
 - Each request to our server carries a random install ID, used only for rate limiting and abuse prevention. It has no link to the user's identity.
-- The privacy manifest declares no tracking and no tracking domains. Collected data: Photos or Videos, not linked to the user, not used for tracking, purpose App Functionality. Required-reason APIs: UserDefaults (CA92.1), file timestamps (C617.1, 0A2A.1, 3B52.1), system boot time (35F9.1), disk space (E174.1, 85F4.1).
+- The privacy manifest declares no tracking and no tracking domains. Collected data: Photos or Videos and Device ID (the random install ID), both not linked to the user, not used for tracking, purpose App Functionality. Required-reason APIs: UserDefaults (CA92.1), file timestamps (C617.1, 0A2A.1, 3B52.1), system boot time (35F9.1), disk space (E174.1, 85F4.1).
 - The app does not use the microphone (videos are recorded muted) or location.
 - The privacy policy, terms of use and credits are also available inside the app.
 

@@ -31,8 +31,8 @@ export function StatBar({ label, value, tint }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  label: { width: 92 },
+  label: { minWidth: 92 },
   track: { flex: 1, flexDirection: 'row', gap: 2, height: 12 },
   segment: { flex: 1 },
-  value: { width: 34, textAlign: 'right' },
+  value: { minWidth: 34, textAlign: 'right' },
 });

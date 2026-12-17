@@ -90,3 +90,14 @@ export const motion = {
 } as const;
 
 export const maxFontScale = 1.8;
+
+export const maxFontScaleFor: Record<TypeVariant, number> = {
+  display: 1.3,
+  title: 1.4,
+  heading: 1.6,
+  body: maxFontScale,
+  bodyStrong: maxFontScale,
+  small: maxFontScale,
+  label: maxFontScale,
+  button: 1.5,
+};

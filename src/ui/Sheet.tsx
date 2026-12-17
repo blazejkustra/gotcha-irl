@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { border, colors, palette, space } from '@/theme/tokens';
 import { T } from './T';
@@ -16,7 +16,7 @@ export function Sheet({ visible, title, children, footer, onRequestClose }: Prop
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onRequestClose}>
-      <View style={styles.scrim}>
+      <KeyboardAvoidingView behavior="padding" style={styles.scrim}>
         <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]} accessibilityViewIsModal>
           <View style={styles.handle} />
           <T variant="title" accessibilityRole="header">
@@ -27,7 +27,7 @@ export function Sheet({ visible, title, children, footer, onRequestClose }: Prop
           </ScrollView>
           <View style={styles.footer}>{footer}</View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -1,5 +1,5 @@
 import { Text, type TextProps } from 'react-native';
-import { colors, maxFontScale, type as typeScale, type TypeVariant } from '@/theme/tokens';
+import { colors, maxFontScaleFor, type as typeScale, type TypeVariant } from '@/theme/tokens';
 
 interface Props extends TextProps {
   readonly variant?: TypeVariant;
@@ -10,7 +10,7 @@ interface Props extends TextProps {
 export function T({ variant = 'body', color = colors.text, align, style, ...rest }: Props) {
   return (
     <Text
-      maxFontSizeMultiplier={maxFontScale}
+      maxFontSizeMultiplier={maxFontScaleFor[variant]}
       style={[typeScale[variant], { color, textAlign: align }, style]}
       {...rest}
     />

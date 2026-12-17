@@ -58,7 +58,7 @@ xcrun simctl addmedia "$UDID" path/to/orbit-video.mp4
 - **Screen:** AI consent sheet.
 - **State:** sheet fully open over the app, both the agree and decline buttons visible.
 - **Caption:** AI rating only with your OK
-- **Reproduce:** fresh install, choose not to load the demo, open the scan screen, tap "Import video" and pick the video added with `simctl addmedia`. The sheet appears before the first rating.
+- **Reproduce:** fresh install, tap "Start scanning" on the last onboarding page, tap "Import an orbit video" and pick the video added with `simctl addmedia`. The sheet appears before the first rating.
 
 ## 5. Building the 3D model
 

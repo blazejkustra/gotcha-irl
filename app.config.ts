@@ -114,6 +114,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     typedRoutes: true,
   },
   extra: {
-    ratingApiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8787',
+    ratingApiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8788',
   },
 });

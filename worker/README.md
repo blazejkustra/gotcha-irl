@@ -73,17 +73,17 @@ Cloudflare also caps request body size per plan. On a plan whose cap is below 15
 cd worker
 npm install
 grep '^ANTHROPIC_API_KEY=' /path/to/your.env > .dev.vars   # or write ANTHROPIC_API_KEY=... by hand
-npm run dev                                                  # wrangler dev on 0.0.0.0:8787
+npm run dev                                                  # wrangler dev on 0.0.0.0:8788
 ```
 
 `.dev.vars` is gitignored. Add `KIRI_API_KEY=...` to it to enable the splat endpoints locally; without it they return 503.
 
-From the iOS simulator use `http://localhost:8787`. From a physical device on the same network use the Mac's LAN address, which `wrangler dev` prints on start.
+From the iOS simulator use `http://localhost:8788`. From a physical device on the same network use the Mac's LAN address, which `wrangler dev` prints on start.
 
 Quick check:
 
 ```sh
-curl http://localhost:8787/v1/health
+curl http://localhost:8788/v1/health
 ```
 
 ## Tests

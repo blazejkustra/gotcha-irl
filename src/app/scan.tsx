@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Capture, CapturePreview, type CaptureUpdate } from '@modules/capture';
-import { listSampleScans, startSampleScan, type SampleScan } from '@/dev/sampleScans';
+import type { SampleScan } from '@/dev/sampleScans';
 import { noticeHaptic } from '@/feedback/haptics';
 import { play } from '@/feedback/sfx';
 import { deleteFolderQuietly, storedDirectory } from '@/lib/files';
@@ -19,6 +19,8 @@ import { T } from '@/ui/T';
 import { TopBar } from '@/ui/TopBar';
 
 const MIN_PHOTOS = 40;
+
+const devSamples: typeof import('@/dev/sampleScans') | null = __DEV__ ? require('@/dev/sampleScans') : null;
 
 type Phase = 'ready' | 'recording' | 'saving';
 type Access = 'unknown' | 'granted' | 'denied';
@@ -59,11 +61,11 @@ function PrivacyNote() {
 }
 
 function SampleScans({ onError }: { readonly onError: (message: string) => void }) {
-  const [samples] = useState<SampleScan[]>(() => (__DEV__ ? listSampleScans() : []));
-  if (!__DEV__ || samples.length === 0) return null;
+  const [samples] = useState<SampleScan[]>(() => (__DEV__ ? (devSamples?.listSampleScans() ?? []) : []));
+  if (!__DEV__ || !devSamples || samples.length === 0) return null;
   const open = async (name: string) => {
     try {
-      const id = await startSampleScan(name);
+      const id = await devSamples.startSampleScan(name);
       router.replace({ pathname: '/processing/[id]', params: { id } });
     } catch (error) {
       onError(error instanceof Error ? error.message : 'The sample scan could not be loaded.');

@@ -18,6 +18,8 @@ Design choices and their reasons are in [DECISIONS.md](DECISIONS.md). The milest
 
 All builds are local. The project does not use EAS.
 
+Clone the project to a path without symlinks (not under `/tmp`, which macOS links to `/private/tmp`). Expo 59's module scanner leaves native modules out of the build when the project path goes through a symlink, and the app then stops with "Cannot find native module 'ExpoNetwork'".
+
 ## Run it in the simulator (demo mode)
 
 ```sh

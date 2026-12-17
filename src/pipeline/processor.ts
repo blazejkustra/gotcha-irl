@@ -2,7 +2,7 @@ import { AppState } from 'react-native';
 import { Capture } from '@modules/capture';
 import { RateResponseSchema, type Rating } from '@shared/rating';
 import { ApiError, isOnline, rateFrames } from '@/lib/api';
-import { deleteFolderQuietly, deleteQuietly, storedDirectory, storedFile } from '@/lib/files';
+import { deleteFolderQuietly, deleteQuietly, folder, storedDirectory, storedFile } from '@/lib/files';
 import { newId } from '@/lib/ids';
 import { applyRating, getItem, insertItem } from '@/lib/items';
 import { deleteJob, getJob, insertJob, listOpenJobs, updateJob, type Job, type JobSource, type JobState } from '@/lib/jobs';
@@ -140,6 +140,7 @@ function wasForgotten(remote: RemoteJob) {
 async function bringHomeModel(job: Job, server: string) {
   const splatPath = scanPaths(job.id).splat;
   await updateJob(job.id, { stage: 'downloading', progress: 1 });
+  folder('splats');
   await downloadResult(server, job.id, storedFile(splatPath));
   await forgetRemoteJob(server, job.id);
   await updateJob(job.id, { splatPath, stage: null, state: await nextState({ ...job, splatPath }) });

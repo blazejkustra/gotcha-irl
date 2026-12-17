@@ -51,6 +51,20 @@ struct GrayMask {
     }
   }
 
+  static func load(_ url: URL) -> GrayMask? {
+    guard let image = BundleFiles.loadImage(url) else { return nil }
+    var values = [UInt8](repeating: 0, count: image.width * image.height)
+    let drawn = values.withUnsafeMutableBytes { buffer -> Bool in
+      guard let context = CGContext(
+        data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width,
+        space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+      ) else { return false }
+      context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+      return true
+    }
+    return drawn ? GrayMask(width: image.width, height: image.height, values: values) : nil
+  }
+
   static func disk(width: Int, height: Int, center: SIMD2<Float>, radius: Float) -> GrayMask {
     var values = [UInt8](repeating: 0, count: width * height)
     for y in 0..<height {
@@ -92,10 +106,11 @@ enum ObjectIsolation {
     var images: [CGImage?] = []
     for (index, frame) in transforms.frames.enumerated() {
       let image = BundleFiles.loadImage(bundle.appendingPathComponent(frame.file_path))
-      let mask = image.flatMap { foregroundMask(for: $0, frame: frame, center: center, radius: radius, points: candidates) }
-      if let mask, let picture = mask.cgImage() {
-        let name = URL(fileURLWithPath: frame.file_path).deletingPathExtension().lastPathComponent + ".png"
-        try BundleFiles.writeImage(picture, to: masksDir.appendingPathComponent(name), type: .png)
+      let maskURL = masksDir.appendingPathComponent(URL(fileURLWithPath: frame.file_path).deletingPathExtension().lastPathComponent + ".png")
+      let saved = GrayMask.load(maskURL)
+      let mask = saved ?? image.flatMap { foregroundMask(for: $0, frame: frame, center: center, radius: radius, points: candidates) }
+      if saved == nil, let mask, let picture = mask.cgImage() {
+        try BundleFiles.writeImage(picture, to: maskURL, type: .png)
       }
       masks.append(mask?.downsampled(by: 8))
       images.append(index % 8 == 0 ? image : nil)
